@@ -16,9 +16,8 @@ class Settings {
         document.querySelectorAll(".v75-close").forEach(button => button.onclick = () => document.getElementById("save").click());
         document.getElementById("v69-version").textContent = pkg.version || "—";
         document.getElementById('v66-copy-system').onclick = () => {
-            const os = require('os');
-            require('electron').clipboard.writeText(`Light Client\n${os.platform()} ${os.release()} ${os.arch()}\nCPU: ${os.cpus()[0]?.model || '?'}\nRAM: ${(os.totalmem()/1073741824).toFixed(1)} GiB`);
-            document.getElementById('v66-support-status').textContent = 'Información copiada.';
+            require('electron').clipboard.writeText('https://discord.gg/dmk2Etcz3m');
+            document.getElementById('v66-support-status').textContent = 'Enlace copiado.';
         };
         this.accounts();
         this.ram();
@@ -614,7 +613,7 @@ class Settings {
             console.warn('No se pudo actualizar el nombre de Skins:', error);
         }
     }
-    appearancePanel() {
+    async appearancePanel() {
         const file = document.getElementById('light-skin-file');
         document.getElementById('v76-choose-png').onclick = () => file.click();
         const stage = document.getElementById('light-character-stage');
@@ -626,10 +625,20 @@ class Settings {
             return;
         let skinview3d;
         try {
-            skinview3d = require('skinview3d');
-        }
-        catch (err) {
-            status.textContent = 'Falta instalar skinview3d. Ejecuta npm install skinview3d@3.4.2 en la carpeta del launcher y reinícialo.';
+            if (!window.skinview3d?.SkinViewer) {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    const isDev = /\/src\/launcher\.html$/i.test(new URL(document.baseURI).pathname);
+                    script.src = new URL(isDev ? '../node_modules/skinview3d/bundles/skinview3d.bundle.js' : 'assets/js/lib/skinview3d.bundle.js', document.baseURI).href;
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('No se pudo cargar el bundle local de skinview3d'));
+                    document.head.appendChild(script);
+                });
+            }
+            skinview3d = window.skinview3d;
+            if (!skinview3d?.SkinViewer) throw new Error('SkinViewer no disponible');
+        } catch (err) {
+            status.textContent = 'No se pudo cargar el visor 3D. Revisa la instalación del launcher.';
             console.error('skinview3d:', err);
             return;
         }

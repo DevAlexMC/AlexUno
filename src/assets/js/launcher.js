@@ -95,18 +95,8 @@ class Launcher {
         }
     }
     async startLauncher() {
-        if (localStorage.getItem('light-auth-return-to-login') === '1') {
-            const cfg = await this.db.readData('configClient');
-            if (cfg) {
-                const selected = cfg.account_selected;
-                cfg.account_selected = null;
-                await this.db.updateData('configClient', cfg);
-                if (selected != null)
-                    await this.db.deleteData('accounts', selected);
-            }
-            localStorage.setItem('light-auth-force-login', '1');
-            return changePanel('login');
-        }
+        // Revalidate the saved account instead of deleting it after pending approval.
+        localStorage.removeItem('light-auth-return-to-login');
         if (localStorage.getItem('light-auth-force-login') === '1')
             return changePanel('login');
         let accounts = await this.db.readAllData('accounts');

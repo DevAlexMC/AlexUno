@@ -60,6 +60,14 @@ class Index {
 
     async buildPlatform() {
         await this.Obfuscate();
+        // Copy the browser bundle after obfuscation; keep the library intact.
+        const path = require('path');
+        const root = path.join(__dirname, 'node_modules', 'skinview3d');
+        const bundle = path.join(root, 'bundles', 'skinview3d.bundle.js');
+        if (!fs.existsSync(bundle)) throw new Error('Missing skinview3d browser bundle: ' + bundle);
+        const target = path.join(__dirname, 'app', 'assets', 'js', 'lib');
+        fs.mkdirSync(target, { recursive: true });
+        fs.copyFileSync(bundle, path.join(target, 'skinview3d.bundle.js'));
         await builder.build({
             publish: process.env.GITHUB_ACTIONS === "true" ? "always" : "never",
             config: {

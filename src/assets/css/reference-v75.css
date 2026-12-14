@@ -228,3 +228,10 @@ body > .instance-tooltip {position:fixed!important;z-index:2147483647!important;
 /* V101: larger Save button, only enabled for unsaved changes. */
 .panel.settings.active #java-tab .v74-footer #light-ram-save{flex:1 1 140px!important;min-width:100px!important;max-width:210px!important;}
 .panel.settings.active #java-tab .v74-footer #light-ram-save:disabled{background:#292929!important;color:#888!important;opacity:1!important;cursor:not-allowed!important;box-shadow:none!important;transform:none!important;}
+#java-tab .v76-section .light-rpc-option {display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;}
+#java-tab .v76-section .light-rpc-option input#light-rpc-enabled {appearance:none;-webkit-appearance:none;position:relative;flex:0 0 40px;width:40px;height:20px;min-width:40px;margin:0;padding:0;border:1px solid #d80921;border-radius:0;background:#111;cursor:pointer;}
+#java-tab .v76-section .light-rpc-option input#light-rpc-enabled:checked {background:#d80921;}
+#java-tab .v76-section .light-rpc-option input#light-rpc-enabled::before {content:"";position:absolute;left:3px;top:3px;width:14px;height:12px;background:#d80921;}
+#java-tab .v76-section .light-rpc-option input#light-rpc-enabled:checked::before {left:21px;background:#111;}
+#java-tab .v76-section .light-rpc-option input#light-rpc-enabled:focus-visible {outline:2px solid white;outline-offset:3px;}
+#java-tab .v76-section .light-rpc-option span {flex:0 1 auto;text-align:left;}

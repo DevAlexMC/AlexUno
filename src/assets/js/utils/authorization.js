@@ -30,7 +30,7 @@ export async function checkAuthorization(code = '', candidate = null) {
         const current = await selectedAccount();
         if (!candidate && (!current || String(current.ID) !== String(account.ID)))
             return { allowed: false, reason: 'changed' };
-        if (!candidate && result.allowed && typeof result.receipt === 'string')
+        if (result.allowed && typeof result.receipt === 'string')
             localStorage.setItem(key, result.receipt);
         if (!result.allowed && ['not_whitelisted', 'invalid_code', 'code_required'].includes(result.reason)) {
             const instances = await config.getInstanceList();

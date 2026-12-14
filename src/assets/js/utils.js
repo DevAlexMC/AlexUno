@@ -27,7 +27,7 @@ function rememberAuthorizationPanel(active) {
         console.warn('[Authorization] No se pudo guardar el estado del panel.');
     }
 }
-const definitiveDenial = result => ['banned', 'not_whitelisted', 'invalid_code', 'session'].includes(result.reason);
+const definitiveDenial = result => ['banned', 'session'].includes(result.reason);
 let signingOut = false;
 async function revokeSession(result, expected) {
     if (signingOut)
@@ -92,6 +92,8 @@ setInterval(async () => {
             return;
         if (!result.allowed && definitiveDenial(result))
             await revokeSession(result, account);
+        else if (!result.allowed && !['connection', 'changed'].includes(result.reason))
+            await changePanel('home', result);
     }
     catch (error) {
         console.warn('[Authorization] Monitor:', error);

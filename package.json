@@ -2,7 +2,7 @@
     "name": "Light-Client",
     "productName": "Light Client",
     "preductname": "Light Client",
-    "version": "4.10.0",
+    "version": "4.10.1",
     "description": "Launcher oficial de Light Studio",
     "main": "src/app.js",
     "author": {

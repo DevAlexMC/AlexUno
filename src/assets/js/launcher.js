@@ -280,6 +280,7 @@ class Launcher {
                 console.warn('[Launcher] No se pudo validar al menos una sesión Microsoft. Las cuentas guardadas se conservaron; vuelve a intentar cuando termine el límite de solicitudes.');
                 return changePanel('login');
             }
+            window.lightOpenInstancesPending = true;
             changePanel("home", null, true);
         }
         else {

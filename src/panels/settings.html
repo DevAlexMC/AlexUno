@@ -8,12 +8,11 @@
             <div id="appearance" class="settings-tab" aria-label="Skins" data-light-tip="Skins"><span class="tab-icon"><svg class="light-nav-svg" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#f29bb2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-2.4-2-3.3-4.3-3.3h-1.3a2.2 2.2 0 0 1-2.2-2.2c0-1.8 1.5-2.5 1.5-3.3" fill="#50333e"/><circle cx="7.5" cy="11" r="1" fill="#f6c454" stroke="none"/><circle cx="10.5" cy="7.5" r="1" fill="#86b5ed" stroke="none"/><circle cx="8.5" cy="16" r="1" fill="#d787f2" stroke="none"/></svg></span><span class="tab-label">Skins</span></div>
             <div id="java" class="settings-tab" aria-label="RAM" data-light-tip="RAM"><span class="tab-icon"><svg class="light-nav-svg" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#6db4ed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="1.5" fill="#294a65"/><path d="M9 21h6M12 18v3"/></svg></span><span class="tab-label">RAM</span></div>
             <div class="settings-title"><svg class="light-nav-svg light-header-symbol" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g transform="rotate(38 16 16)"><rect x="12" y="2.5" width="8" height="5" rx="1.2" fill="#fa3353" stroke="#ff9aab" stroke-width="1"/><path d="M13 7.5h6l2 9H11z" fill="#e10b32" stroke="#ff8299" stroke-width="1"/><rect x="9" y="16" width="14" height="3.5" rx="1" fill="#f3264b" stroke="#ffabb9" stroke-width=".8"/><path d="M16 19.5v10" stroke="#f3f3f5" stroke-width="2.3" stroke-linecap="round"/><path d="m14.8 27.8 1.2 3 1.2-3" fill="#f3f3f5"/></g></svg><h1>Destacados</h1></div>
-            <div id="news" class="settings-tab" aria-label="Noticias" data-light-tip="Noticias"><span class="tab-icon"><svg class="light-nav-svg" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#c8c5d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.2" fill="#4d4b56"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span><span class="tab-label">Noticias</span><span class="light-settings-news-badge" hidden>0</span></div>
-            <div id="launcher" class="settings-tab" aria-label="Launcher" data-light-tip="Launcher"><span class="tab-icon"><svg class="light-nav-svg" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#69b6f4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#245d8b"/><path d="M12 11v6M12 7h.01" stroke="white"/></svg></span><span class="tab-label">Launcher</span></div>
+            <div id="help" class="settings-tab" hidden></div><div id="launcher" class="settings-tab" aria-label="Launcher" data-light-tip="Launcher"><span class="tab-icon"><svg class="light-nav-svg" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#69b6f4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#245d8b"/><path d="M12 11v6M12 7h.01" stroke="white"/></svg></span><span class="tab-label">Launcher</span></div>
         </div>
         <div class="settings-actions">
-            <button id="save" class="settings-close-btn">
-                <span>✕ Cerrar</span>
+            <button id="save" class="settings-close-btn" aria-label="Cerrar / Close">
+                <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5"/></svg>
             </button>
         </div>
     </div>
@@ -21,92 +20,54 @@
     <div class="settings-content">
 
         <div id="account-tab" class="settings-panel active-panel">
-          <div class="panel-header"><h2>Mi perfil</h2></div>
+          <div class="panel-header"><h2>Cuentas</h2></div>
           <div class="settings-card light-accounts-card">
-            <div class="light-account-actions"><button type="button" id="light-add-account" class="btn-secondary">＋ Añadir cuenta Microsoft</button><span id="light-account-feedback" role="status"></span></div>
-            <div id="light-account-cards" class="light-account-cards"></div>
-            <div class="accounts-list light-legacy-accounts" aria-hidden="true" hidden></div>
+<div id="light-account-current"></div><div id="light-account-cards" class="light-account-cards" hidden></div><div class="v73-other">OTRAS CUENTAS</div><p class="v73-description">Añade otra cuenta Microsoft para cambiar de jugador sin cerrar sesión.</p><div class="light-account-actions"><button type="button" id="light-add-account" class="btn-secondary"><span class="v77-add-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="15" cy="7" r="4"/><path d="M7 21v-3c0-6 16-6 16 0v3Z"/><path d="M5 7v8M1 11h8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></span><span class="v77-add-text"><strong>Añadir otra cuenta</strong><small>Inicia sesión con otra cuenta Microsoft</small></span></button><span id="light-account-feedback" role="status"></span></div><div class="v77-logout-footer"><button type="button" id="v77-logout"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5A9 9 0 1 0 18 19M10 12h12m-5-5 5 5-5 5"/></svg> <span>Cerrar sesión</span></button></div><div class="accounts-list light-legacy-accounts" aria-hidden="true" hidden></div>
           </div>
         </div>
 
         <div id="appearance-tab" class="settings-panel content-scroll">
-          <div class="panel-header"><h2>Skins y capas</h2><p></p></div>
+          <div class="panel-header"><h2>Editar skin</h2><p></p></div>
           <div class="settings-card light-appearance-card">
-            <div class="light-appearance-preview"><div class="light-preview-title" id="light-preview-player-name">Jugador</div><div id="light-character-stage" class="light-character-stage" aria-label="Personaje 3D; arrastra con el mouse para girarlo"><canvas id="light-skin-canvas" class="light-skin-canvas"></canvas><button type="button" id="light-animation-toggle" class="light-animation-toggle" aria-label="Reproducir" title="Reproducir" aria-pressed="false">▶</button></div><button type="button" id="light-capes-open" class="btn-secondary">Cambiar capa</button></div>
+            <div class="light-appearance-preview"><div class="light-preview-title" id="light-preview-player-name">Jugador</div><div id="light-character-stage" class="light-character-stage" aria-label="Personaje 3D; arrastra con el mouse para girarlo"><canvas id="light-skin-canvas" class="light-skin-canvas"></canvas><button type="button" id="light-animation-toggle" class="light-animation-toggle" aria-label="Reproducir" title="Reproducir" aria-pressed="false"><svg class="v80-play" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 2 L9 6 L3 10 Z"/></svg><svg class="v80-pause" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 2 H5 V10 H3 Z M7 2 H9 V10 H7 Z"/></svg></button></div><button type="button" id="light-capes-open" class="btn-secondary">Cambiar capa</button></div>
             <div class="light-appearance-controls">
-              <div class="light-section-heading">Skins guardadas <span id="light-wardrobe-count">(0/5)</span></div>
+              <p class="v76-skin-intro">Elige una skin PNG de Minecraft y selecciona su modelo de brazos.</p>
               <input type="file" id="light-skin-file" accept="image/png" hidden>
-              <div id="light-wardrobe-grid"></div>
+                            <div class="light-section-heading">Modelo de brazos</div><div id="light-model-choices" class="light-choice-grid"><button type="button" class="light-choice active" data-model="classic"><span class="light-model-silhouette classic" aria-hidden="true"><i></i><b></b><em></em></span><span>Clásico (Steve)</span></button><button type="button" class="light-choice" data-model="slim"><span class="light-model-silhouette slim" aria-hidden="true"><i></i><b></b><em></em></span><span>Slim (Alex)</span></button></div><select id="light-skin-model" hidden><option value="classic">Clásico</option><option value="slim">Slim</option></select>
+<button type="button" id="v76-choose-png" class="v76-outline">Elegir PNG</button><details class="v76-library"><summary>Skins guardadas <span id="light-wardrobe-count">(0/5)</span></summary><div id="light-wardrobe-grid"></div></details>
               <div id="light-wardrobe-menu" hidden><button type="button" id="light-wardrobe-delete">Eliminar skin</button></div>
-              <div class="light-section-heading">Selecciona tu modelo</div><div id="light-model-choices" class="light-choice-grid"><button type="button" class="light-choice active" data-model="classic"><span class="light-model-silhouette classic" aria-hidden="true"><i></i><b></b><em></em></span><span>Clásico</span></button><button type="button" class="light-choice" data-model="slim"><span class="light-model-silhouette slim" aria-hidden="true"><i></i><b></b><em></em></span><span>Slim</span></button></div><select id="light-skin-model" hidden><option value="classic">Clásico</option><option value="slim">Slim</option></select>
-              <button type="button" id="light-appearance-save" class="btn-secondary light-appearance-save">Guardar cambios</button>
+              <footer class="v75-actions"><button type="button" class="v75-close">Cancelar</button><button type="button" id="light-appearance-save" disabled class="btn-secondary light-appearance-save">Aplicar skin</button></footer>
               <p id="light-appearance-status" role="status" aria-live="polite"></p>
             </div>
           </div>
         </div>
-        <dialog id="light-capes-dialog"><div class="light-capes-heading"><h2>Mis capas</h2><button type="button" id="light-capes-close" aria-label="Cerrar">✕</button></div><div id="light-capes-grid"></div><p id="light-capes-status" role="status"></p><button type="button" id="light-capes-apply">Aplicar capa</button></dialog>
+        <dialog id="light-capes-dialog"><div class="light-capes-heading"><h2>Mis capas</h2><button type="button" id="light-capes-close" aria-label="Cerrar">✕</button></div><div id="light-capes-grid"></div><p id="light-capes-status" role="status"></p></dialog>
 
-        <div id="java-tab" class="settings-panel content-scroll">
-            <div class="panel-header">
-                <h2>Configuración de RAM</h2>
-                <p></p>
+        <div id="java-tab" class="settings-panel content-scroll v74-settings">
+            <div class="panel-header"><h2>Configuración</h2></div>
+            <div class="v76-settings-scroll"><section class="v74-memory">
+                <div class="v74-memory-title"><label for="light-ram-range">Memoria Java</label><output id="light-ram-value">2048 MB</output></div>
+                <p>Cuánta RAM puede usar Minecraft (este PC tiene <span id="total-ram"></span>).</p>
+                <div class="v74-slider"><input id="light-ram-range" type="range" min="512" max="8192" step="32" value="2048" aria-label="RAM"></div>
+                <div class="v74-limits"><span id="light-ram-min-label">512 MB</span><span id="light-ram-max-label">16 GB</span></div>
+                <div class="v75-memory-fields"><label>Memoria mínima (MiB)<input id="v75-min-ram" type="number" min="512" value="1024" step="32"></label><label>Memoria máxima (MiB)<input id="light-ram-number" type="number" min="512" max="8192" step="32" value="2048"></label></div>
+                <p id="light-ram-recommendation" role="status"></p><p id="light-ram-feedback" role="status"></p>
+            </section>
+            <section class="v76-section"><h3>Descargas</h3><p>Configura cuántos archivos se descargan simultáneamente.</p><label>Descargas simultáneas<input id="v76-downloads" type="number" min="1" max="16" value="5"></label></section>
+            <section class="v76-section"><h3>Ventana de Minecraft</h3><p>Resolución inicial del juego.</p><div class="v75-memory-fields"><label>Ancho<input id="v76-width" type="number" min="320" max="7680" value="854"></label><label>Alto<input id="v76-height" type="number" min="240" max="4320" value="480"></label></div></section>
+            <section class="v76-section"><h3>Discord Rich Presence</h3><p id="light-rpc-description">Muestra tu actividad de Light Client en Discord.</p><label class="light-rpc-option"><input type="checkbox" id="light-rpc-enabled" checked><span id="light-rpc-label">Mostrar actividad en Discord</span></label></section><section class="v76-section"><h3>Caché</h3><p>Elimina la caché de imágenes y páginas del launcher, no los mundos ni las instancias.</p><button type="button" id="v98-cache" class="btn-secondary">Limpiar caché web</button></section>
             </div>
-            <div class="settings-card">
-                <div class="card-content">
-                    <div class="setting-info">
-                        <p>Define la RAM asignada a tu juego. Asigna memoria a Minecraft. Elige cuánta memoria máxima podrá usar Minecraft. Asignar demasiada RAM también puede perjudicar el rendimiento.</p>
-                        <p class="info-highlight">⚠️ Deja memoria suficiente para Windows y otras aplicaciones.</p>
-                    </div>
-                    <div class="settings-elements content-evenly">
-                        <div class="light-ram-editor light-modrinth-ram">
-                          <div class="light-ram-heading">
-                            <label for="light-ram-range">Asignación personalizada de memoria</label>
-                            <label class="light-ram-switch" title="Activar o desactivar la edición de RAM">
-                              <input type="checkbox" id="light-ram-toggle" checked aria-label="Activar edición de RAM">
-                              <span class="light-ram-switch-track"></span>
-                            </label>
-                          </div>
-                          <div class="light-ram-controls">
-                            <span id="light-ram-min-label" class="light-ram-end">512 MB</span>
-                            <div class="light-ram-track-wrap">
-                              <div id="light-ram-ticks" class="light-ram-ticks" aria-hidden="true"></div>
-                              <input id="light-ram-range" type="range" min="512" max="8192" step="32" value="2048" aria-label="Memoria máxima para Minecraft en MB">
-                            </div>
-                            <span id="light-ram-max-label" class="light-ram-end">16 GB</span>
-                            <div class="light-ram-number-wrap">
-                              <input id="light-ram-number" type="number" min="512" max="8192" step="32" value="2048" aria-label="RAM en megabytes">
-                              </div>
-                          </div>
-                          <div class="light-ram-bottom-row">
-                            <div class="light-ram-messages">
-                              <p id="light-ram-feedback" role="status" aria-live="polite"></p>
-                              <p id="light-ram-recommendation" role="status"></p>
-                            </div>
-                            <div class="light-ram-actions">
-                              <button type="button" id="light-ram-save" class="btn-secondary">Guardar RAM</button>
-                            </div>
-                          </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div id="news-tab" class="settings-panel content-scroll">
-          <div class="panel-header light-news-header"><div><h2>Noticias</h2><p></p></div><button type="button" class="btn-secondary" id="light-news-refresh">↻ Actualizar</button></div>
-          <div id="light-news-status" role="status" aria-live="polite"></div>
-          <div class="light-news-list"></div>
+            <footer class="v74-footer"><label for="light-language">Idioma</label><select id="light-language"><option value="es">Español</option><option value="en">English</option></select><button type="button" id="v74-close" class="btn-secondary">Cerrar</button><button type="button" id="light-ram-save" disabled class="btn-secondary">Guardar</button></footer>
         </div>
 
         <div id="launcher-tab" class="settings-panel content-scroll">
             <div class="panel-header">
-                <h2>Información del Launcher</h2>
+                <h2>About</h2>
                 <p></p>
             </div>
 
             <div class="settings-card">
-                <div class="card-title">Acerca de Light Client</div>
+                <div class="v69-about-brand"><img src="assets/images/lightsinfondo.webp" alt="Light Studio"><strong>Light Client</strong><span class="v88-version"><span>Versión</span> <span id="v69-version"></span></span></div>
                 <div class="card-content">
                     <p class="launcher-info">
                         Este launcher fue creado por <strong>@Alezchy</strong>,
@@ -114,15 +75,9 @@
                         Le damos las gracias al equipo y a la comunidad por descargar y usar este launcher.
                     </p>
                 </div>
-            </div>
+                <div class="v88-copyright">© 2026–2027 Light Studio</div>
+            </div><footer class="v75-actions"><button class="btn-secondary v75-close">Cerrar</button></footer>
 
-            <div class="settings-card">
-                <div class="card-title">Idioma</div>
-                <div class="card-content">
-                    <label for="light-language">Selecciona el idioma del launcher.</label>
-                    <select id="light-language" class="btn-secondary" style="display:block;margin-top:12px;min-width:180px;color:white;background:#17171b;border:1px solid #555;padding:10px;">
-                        <option value="es">Español</option>
-                        <option value="en">English</option>
-                    </select>
-                </div>
-            </div>
+
+</div><div id="help-tab" class="settings-panel content-scroll"><div class="panel-header"><h2>Ayuda y soporte</h2></div><p>Si tienes problemas con el launcher, comparte la información del sistema con el equipo de soporte.</p><div class="v75-subheading">SOPORTE</div><div class="v75-support-row"><div><strong>Información del sistema</strong><p>Copia el sistema operativo, procesador y memoria. No incluye credenciales.</p></div><button id="v66-copy-system" class="btn-secondary">Copiar</button></div><p id="v66-support-status" role="status"></p><footer class="v75-actions"><button class="btn-secondary v75-close">Cerrar</button></footer></div>
+</div></div>

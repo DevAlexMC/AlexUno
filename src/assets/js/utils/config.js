@@ -4,14 +4,12 @@
  */
 const pkg = require('../package.json');
 const nodeFetch = require("node-fetch");
-const convert = require('xml-js');
 let url = pkg.user ? `${pkg.url}/${pkg.user}` : pkg.url;
 let config = `${url}/launcher/config-launcher/config.json`;
-let news = `${url}/launcher/news/news.json`;
 class Config {
     GetConfig() {
         return new Promise((resolve, reject) => {
-            nodeFetch(config).then(async (config) => {
+            nodeFetch(config, { timeout: 15000 }).then(async (config) => {
                 if (config.status === 200)
                     return resolve(config.json());
                 else
@@ -21,56 +19,22 @@ class Config {
             });
         });
     }
-    async getInstanceList() {
+    getInstanceList() {
+        if (!this.pendingInstances) this.pendingInstances = this.fetchInstances().finally(() => { this.pendingInstances = null; });
+        return this.pendingInstances;
+    }
+    async fetchInstances() {
         let urlInstance = `${url}/files`;
-        let instances = await nodeFetch(urlInstance).then(res => res.json()).catch(err => err);
-        let instancesList = [];
-        instances = Object.entries(instances);
-        for (let [name, data] of instances) {
-            let instance = data;
-            instance.name = name;
-            instancesList.push(instance);
-        }
+        const response = await nodeFetch(urlInstance, { timeout: 15000 });
+        if (!response.ok) throw new Error(`Instances HTTP ${response.status}`);
+        const instances = await response.json();
+        if (!instances || typeof instances !== 'object') throw new Error('Invalid instances response');
+        const instancesList = Object.entries(instances).map(([name, data]) => {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid instance: ' + name);
+            return { ...data, name };
+        });
         return instancesList;
     }
-    async getNews() {
-        let config = await this.GetConfig() || {};
-        if (config.rss) {
-            return new Promise((resolve, reject) => {
-                nodeFetch(config.rss).then(async (config) => {
-                    if (config.status === 200) {
-                        let news = [];
-                        let response = await config.text();
-                        response = (JSON.parse(convert.xml2json(response, { compact: true })))?.rss?.channel?.item;
-                        if (!Array.isArray(response))
-                            response = [response];
-                        for (let item of response) {
-                            news.push({
-                                title: item.title._text,
-                                content: item['content:encoded']._text,
-                                author: item['dc:creator']._text,
-                                publish_date: item.pubDate._text
-                            });
-                        }
-                        return resolve(news);
-                    }
-                    else
-                        return reject({ error: { code: config.statusText, message: 'server not accessible' } });
-                }).catch(error => reject({ error }));
-            });
-        }
-        else {
-            return new Promise((resolve, reject) => {
-                nodeFetch(news).then(async (config) => {
-                    if (config.status === 200)
-                        return resolve(config.json());
-                    else
-                        return reject({ error: { code: config.statusText, message: 'server not accessible' } });
-                }).catch(error => {
-                    return reject({ error });
-                });
-            });
-        }
-    }
+
 }
 export default new Config;

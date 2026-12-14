@@ -1,0 +1,230 @@
+/* Reference layout: independent presentation of the existing functional controls. */
+.panel.settings.active:has(.active-panel){background:rgba(24,24,27,.76)!important;}
+.panel.settings.active:has(.active-panel) .settings-container{width:min(495px,94vw)!important;max-height:92vh!important;border-left:19px solid #df0025!important;background:#030303!important;box-shadow:0 8px 25px #0007!important;font:400 13px Arial,sans-serif!important;}
+.panel.settings.active:has(#appearance-tab.active-panel) .settings-container{width:min(760px,94vw)!important;}
+.panel.settings.active:has(#account-tab.active-panel) .settings-container,.panel.settings.active:has(#launcher-tab.active-panel) .settings-container{width:min(385px,94vw)!important;border:0!important;}
+.panel.settings.active:has(.active-panel) .settings-header{height:0!important;min-height:0!important;flex:0 0 0!important;}
+.panel.settings.active:has(.active-panel) .settings-content{max-height:92vh!important;overflow:auto!important;}
+.panel.settings.active .settings-panel.active-panel{padding:24px 21px 22px!important;gap:12px!important;font:400 13px/1.4 Arial,sans-serif!important;color:#ddd!important;}
+.panel.settings.active .settings-panel.active-panel *{font-family:Arial,sans-serif!important;letter-spacing:normal!important;}
+.panel.settings.active .settings-panel .panel-header{padding:0!important;margin:0 0 10px!important;min-height:0!important;border:0!important;}
+.panel.settings.active .settings-panel .panel-header h2{font:400 15px Arial,sans-serif!important;text-transform:uppercase;color:#df0025!important;margin:0!important;}
+.panel.settings.active .settings-panel .panel-header p:empty{display:none!important;}
+.panel.settings.active #save.settings-close-btn{display:grid!important;place-items:center!important;width:22px!important;height:22px!important;top:13px!important;right:13px!important;background:#252525!important;color:#aaa!important;border:0!important;padding:0!important;}
+.panel.settings.active #save.settings-close-btn::before,.panel.settings.active #save.settings-close-btn::after{content:none!important;display:none!important;}
+.panel.settings.active .settings-panel .settings-card{padding:0!important;margin:0!important;border:0!important;width:100%!important;min-height:0!important;}
+.panel.settings.active .settings-panel button.btn-secondary{background:#df0025!important;color:#080808!important;border:0!important;border-radius:0!important;min-height:32px!important;padding:7px 13px!important;box-shadow:none!important;font:400 13px Arial,sans-serif!important;}
+.panel.settings.active .settings-panel button:disabled{opacity:.45;}
+.panel.settings.active .settings-panel input:not([type=range]),.panel.settings.active .settings-panel select{background:#080808!important;border:1px solid #444!important;border-radius:0!important;color:#eee!important;box-shadow:none!important;height:34px!important;padding:0 10px!important;box-sizing:border-box!important;}
+.v75-actions,.v74-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:24px;}
+.v75-close{background:none;border:0;color:#eee;cursor:pointer;font:400 13px Arial,sans-serif;padding:8px;}
+.panel.settings.active #appearance-tab .light-appearance-card{display:grid!important;grid-template-columns:46% minmax(0,1fr)!important;gap:22px!important;align-items:start!important;}
+.panel.settings.active #appearance-tab .light-appearance-preview,.panel.settings.active #appearance-tab .light-appearance-controls{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;min-width:0!important;}
+.panel.settings.active #appearance-tab .light-preview-title{display:none!important;}
+.panel.settings.active #appearance-tab .light-character-stage{height:340px!important;min-height:0!important;width:100%!important;background:none!important;border:0!important;box-shadow:none!important;}
+.panel.settings.active #appearance-tab .light-animation-toggle{top:auto!important;bottom:0!important;right:0!important;width:28px!important;height:28px!important;background:#df0025!important;color:#000!important;border:0!important;border-radius:0!important;}
+.panel.settings.active #appearance-tab .light-section-heading{font:400 13px Arial,sans-serif!important;color:#bbb!important;border:0!important;margin:8px 0!important;padding:0!important;}
+.panel.settings.active #appearance-tab #light-wardrobe-grid{display:grid!important;grid-template-columns:repeat(3,52px)!important;gap:7px!important;margin:0 0 20px!important;}
+.panel.settings.active #appearance-tab #light-wardrobe-grid button{width:52px!important;height:52px!important;min-height:0!important;border-radius:0!important;padding:0!important;}
+.panel.settings.active #appearance-tab #light-wardrobe-grid canvas{width:100%!important;height:100%!important;}
+.panel.settings.active #appearance-tab .light-choice-grid{display:flex!important;gap:7px!important;}
+.panel.settings.active #appearance-tab .light-choice{width:auto!important;flex:0 1 auto!important;min-height:32px!important;padding:7px 12px!important;border:1px solid #df0025!important;border-radius:0!important;background:#030303!important;color:#df0025!important;}
+.panel.settings.active #appearance-tab .light-choice.active{background:#df0025!important;color:#000!important;}
+.panel.settings.active #appearance-tab .light-model-silhouette{display:none!important;}
+.panel.settings.active #appearance-tab #light-capes-open{width:auto!important;align-self:flex-start!important;margin-top:10px!important;}
+.panel.settings.active #appearance-tab #light-appearance-save{width:auto!important;margin:0!important;}
+.panel.settings.active #account-tab .light-accounts-card,.panel.settings.active #account-tab #light-account-cards{display:flex!important;flex-direction:column!important;gap:9px!important;}
+.panel.settings.active #account-tab .light-account-row{display:flex!important;align-items:center!important;gap:12px!important;min-height:76px!important;padding:10px!important;border:1px solid #29292d!important;border-radius:0!important;background:#141418!important;width:100%!important;box-sizing:border-box!important;}
+.panel.settings.active #account-tab .light-account-row.is-selected{border-left:3px solid #df0025!important;background:linear-gradient(90deg,#390910,#141418)!important;}
+.panel.settings.active #account-tab .light-account-code{display:none!important;}
+.panel.settings.active #account-tab .light-account-skin-head{width:48px!important;height:48px!important;border-radius:0!important;}
+.panel.settings.active #account-tab .light-account-info strong{font-size:16px!important;}
+.panel.settings.active #account-tab .light-account-actions{margin:0!important;padding:0!important;border:0!important;}
+.panel.settings.active #account-tab #light-add-account{width:100%!important;background:transparent!important;color:#eee!important;border:1px dashed #80202e!important;text-align:left!important;}
+.v73-other,.v75-subheading{margin-top:18px;color:#aaa;font-size:11px;font-weight:600;}
+.v73-description{color:#888;margin:0;font-weight:400;}
+.v74-memory{display:flex;flex-direction:column;gap:8px;}
+.v74-memory-title{display:flex;justify-content:space-between;align-items:center;font-weight:600;}
+#java-tab #light-ram-value{font-size:22px!important;color:#df0025;font-weight:700;}
+#java-tab.v74-settings p{margin:0;color:#aaa;font-size:12px;}
+.v74-slider{height:26px;display:flex;align-items:center;}
+.panel.settings.active #java-tab #light-ram-range{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;height:5px!important;opacity:1!important;margin:0!important;background:linear-gradient(to right,#df0025 var(--ram-progress,25%),#333 var(--ram-progress,25%))!important;border:0!important;border-radius:0!important;}
+#java-tab #light-ram-range::-webkit-slider-thumb{-webkit-appearance:none!important;width:12px!important;height:19px!important;background:#eee!important;border:1px solid #aaa!important;border-radius:0!important;cursor:pointer;}
+.v74-limits{display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin-bottom:9px;}
+.v75-memory-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.v75-memory-fields label{display:grid;gap:5px;font-weight:600;}
+.v75-memory-fields input,#light-language{width:100%!important;}
+.v74-language{border-top:1px solid #292929;margin-top:20px;padding-top:18px;display:grid;gap:9px;}
+.v74-language h3{color:#df0025;font-size:16px;font-weight:400;text-transform:uppercase;margin:0;}
+#light-ram-feedback:empty,#light-ram-recommendation:empty{display:none;}
+.v69-about-brand{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:3px 18px;margin:12px 0 24px;}
+.v69-about-brand img{width:48px;grid-row:span 2;}
+.v69-about-brand strong{font-size:18px;}
+.panel.settings.active #launcher-tab .card-content{padding:0!important;}
+.v75-support-row{display:flex;align-items:center;gap:15px;padding:10px 0 18px;border-bottom:1px solid #292929;}
+.v75-support-row p{font-size:12px;color:#aaa;margin:4px 0;}
+#home-page .v74-code-anchor{position:relative;flex:none;z-index:30;}
+#home-page .instances-toolbar{overflow:visible!important;position:relative;z-index:30;}
+#home-page .v74-code-anchor .code-unlock-section:not([hidden]){position:absolute!important;top:calc(100% + 8px)!important;right:0!important;left:auto!important;transform:none!important;width:min(350px,80vw)!important;background:#19191e!important;border:1px solid #39393e!important;border-radius:0!important;padding:16px!important;box-shadow:0 8px 20px #0008!important;z-index:100!important;}
+#home-page .v74-code-anchor .code-unlock-section *{font:400 13px Arial,sans-serif!important;}
+#home-page .v74-code-anchor .code-unlock-header h3{color:#df0025!important;text-transform:uppercase;}
+#home-page .v74-code-anchor .code-unlock-close{background:#252525;color:#aaa;width:22px;height:22px;padding:0;}
+#home-page .v74-code-anchor .code-unlock-input{background:#080808;border:1px solid #555;border-radius:0;height:34px;}
+#home-page .v74-code-anchor .code-unlock-button{background:#df0025;color:#000;border-radius:0;}
+@media(max-width:560px){.panel.settings.active #appearance-tab .light-appearance-card{grid-template-columns:1fr!important;}}
+/* V76: atomic sidebar layout, independent settings scroll and skin layout */
+#home-page .instance-popup .v66-sidebar,#home-page .instance-popup .v66-sidebar *{transition:none!important;animation:none!important;}
+#home-page .instance-popup .v66-sidebar{overflow-x:hidden!important;}
+.panel.settings.active:has(#java-tab.active-panel) .settings-container{height: min(840px,92vh)!important;max-height:92vh!important;}
+.panel.settings.active:has(#java-tab.active-panel) .settings-content{height:100%!important;max-height:none!important;overflow:hidden!important;}
+.panel.settings.active #java-tab.active-panel{height:100%!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;gap:10px!important;}
+.v76-settings-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:3px;scrollbar-width:thin;scrollbar-color:#333 #030303;}
+.v76-section{border-top:1px solid #292929;margin-top:22px;padding-top:18px;display:grid;gap:10px;}
+.v76-section h3{font:400 17px Arial,sans-serif;color:#df0025;text-transform:uppercase;margin:0;}
+.v76-section label{display:grid;gap:5px;font-weight:600;}
+.v76-section button{justify-self:start;}
+#java-tab .v74-footer{flex:0 0 auto;margin:0;padding-top:12px;gap:7px;}
+#java-tab .v74-footer #light-language{width:86px!important;}
+#java-tab .v74-footer label{margin-left:auto;}
+.panel.settings.active #appearance-tab .light-appearance-card{grid-template-columns:46% minmax(0,1fr)!important;min-height:385px!important;position:relative;padding-bottom:50px!important;}
+.panel.settings.active #appearance-tab .light-appearance-controls{display:flex!important;flex-direction:column!important;gap:8px!important;align-items:flex-start!important;}
+.panel.settings.active #appearance-tab .light-character-stage{height:350px!important;}
+.panel.settings.active #appearance-tab .v75-actions{position:absolute;bottom:0;right:0;margin:0;}
+.v76-skin-intro{margin:0 0 8px;color:#aaa;}
+.v76-outline{background:#030303;color:#df0025;border:1px solid #df0025;padding:8px 12px;cursor:pointer;}
+.v76-library{width:100%;margin-top:12px;color:#aaa;}
+.v76-library summary{cursor:pointer;padding:6px 0;}
+.panel.settings.active #appearance-tab #light-capes-open{background:transparent!important;color:#aaa!important;border:1px solid #444!important;min-height:26px!important;}
+
+/* V77: account dialog only */
+.panel.settings.active #account-tab .light-accounts-card{background:transparent!important;box-shadow:none!important;gap:0!important;}
+.panel.settings.active #account-tab #light-account-current{width:100%;}
+.panel.settings.active #account-tab .light-account-row.is-selected{min-height:76px!important;padding:11px 15px!important;background:linear-gradient(105deg,#490b15 0%,#141418 68%)!important;}
+.panel.settings.active #account-tab .light-account-avatar-column{position:relative!important;flex:0 0 52px!important;width:52px!important;min-width:0!important;}
+.panel.settings.active #account-tab .light-account-skin-head{width:50px!important;height:50px!important;border:1px solid #df0025!important;object-fit:cover;image-rendering:pixelated;}
+.panel.settings.active #account-tab .is-selected .light-account-avatar-column::after{content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border:2px solid #080808;border-radius:50%;background:#35e780;}
+.panel.settings.active #account-tab .light-account-info{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important;min-width:0;}
+.panel.settings.active #account-tab .v77-active-status{background:#60101c;color:#ff8998!important;font-size:9px!important;text-transform:uppercase;padding:3px 7px;letter-spacing:.5px!important;}
+.panel.settings.active #account-tab .v73-other{margin:28px 0 8px!important;font-size:11px!important;letter-spacing:.6px!important;}
+.panel.settings.active #account-tab .v73-description{margin:0 0 8px!important;color:#999!important;font-size:12px!important;line-height:1.45!important;}
+.panel.settings.active #account-tab #light-add-account{display:flex!important;align-items:center!important;gap:10px!important;padding:8px 10px!important;min-height:52px!important;border:1px dashed #64212b!important;}
+.panel.settings.active #account-tab .v77-add-icon{display:grid;place-items:center;width:34px;height:34px;background:#30070e;color:#df0025;font-size:22px;flex:none;}
+.panel.settings.active #account-tab .v77-add-text{display:flex;flex-direction:column;gap:3px;}
+.panel.settings.active #account-tab .v77-add-text small{font-size:10px;color:#999;}
+.panel.settings.active #account-tab .v77-logout-footer{border-top:1px solid #292929;margin-top:19px;padding-top:10px;}
+.panel.settings.active #account-tab #v77-logout{background:none!important;border:0!important;color:#e94b5d!important;padding:6px 12px!important;cursor:pointer;font-size:13px!important;}
+.panel.settings.active #account-tab #light-account-feedback:empty{display:none!important;}
+
+/* V78 */
+.panel.settings.active #appearance-tab #light-animation-toggle{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;right:6px!important;bottom:6px!important;border-radius:0!important;clip-path:none!important;overflow:visible!important;transform:none!important;box-shadow:none!important;display:grid!important;place-items:center!important;padding:0!important;}
+ .panel.settings.active #appearance-tab #light-animation-toggle::before{content:none!important;display:none!important;}
+.panel.settings.active #appearance-tab #light-animation-toggle::after{content:none!important;display:none!important;}
+.panel.settings.active #appearance-tab #light-animation-toggle svg{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:12px!important;height:12px!important;display:block;pointer-events:none;}
+#light-animation-toggle .v80-pause,#light-animation-toggle[aria-pressed="true"] .v80-play{display:none!important;}
+#light-animation-toggle[aria-pressed="true"] .v80-pause{display:block!important;}
+#light-capes-dialog{width:min(480px,92vw);height:auto;max-height:80vh;background:#050505;border:0;border-left:16px solid #df0025;border-radius:0;padding:20px;color:#ddd;font:13px Arial,sans-serif;box-shadow:0 8px 28px #0008;}
+#light-capes-dialog .light-capes-heading h2{font:14px Arial,sans-serif;color:#df0025;text-transform:uppercase;margin:0;}
+#light-capes-close{background:#292929;color:#bbb;width:22px;height:22px;padding:0;border-radius:0;}
+#light-capes-grid{flex:initial;max-height:48vh;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));grid-auto-rows:112px;gap:8px;}
+#light-capes-grid button{background:#101010;border:1px solid #444;border-radius:0;}
+#light-capes-grid button.active,#light-capes-grid button:hover{border-color:#df0025;}
+#light-capes-grid canvas{height:84px;}
+#light-capes-status:empty{display:none;}
+
+.panel.settings.active #appearance-tab #light-appearance-save:disabled { background:#45040d!important; color:#170005!important; opacity:1!important; cursor:default!important; pointer-events:none; }
+
+.v80-instance-menu{position:fixed;z-index:2147483646;background:#19191e;border:1px solid #343438;padding:10px 12px;box-shadow:0 4px 12px #0005;min-width:158px;box-sizing:border-box;}
+.v80-instance-menu button{display:flex;align-items:center;gap:7px;width:100%;padding:5px 7px;border:0;border-radius:0;background:transparent;color:#eee;font:600 12px Arial,sans-serif;text-align:left;cursor:pointer;white-space:nowrap;}
+.v80-instance-menu button:hover,.v80-instance-menu button:focus-visible{background:#303035;}
+.v80-instance-menu svg{width:16px;height:16px;flex:none;color:#aaa;}
+
+/* V81: expandable saved accounts */
+.panel.settings.active #account-tab #light-account-cards[hidden]{display:none!important;}
+.panel.settings.active #account-tab #light-account-cards{margin-top:8px!important;max-height:240px;overflow-y:auto;min-height:0;}
+.panel.settings.active #account-tab .v81-account-toggle{margin-left:auto!important;flex:0 0 28px!important;width:28px!important;height:32px!important;padding:0!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;border-radius:0!important;color:#bbb!important;cursor:pointer;}
+.v81-account-toggle svg{width:16px;height:16px;pointer-events:none;}
+.v81-account-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
+.panel.settings.active #account-tab #light-account-cards button.light-account-row{cursor:pointer;text-align:left!important;color:#eee!important;flex-shrink:0!important;}
+.panel.settings.active #account-tab #light-account-cards button.light-account-row:hover,.panel.settings.active #account-tab #light-account-cards button.light-account-row:focus-visible{border-color:#df0025!important;background:#211318!important;}
+.panel.settings.active #account-tab .v81-inactive-status{background:#29292d;color:#aaa;font-size:9px;text-transform:uppercase;padding:3px 7px;letter-spacing:.5px;}
+.panel.settings.active #account-tab .light-account-info{flex:1;}
+
+/* V82: lateral account flyout, outside the unchanged dialog layout. */
+.panel.settings.active:has(#account-tab.active-panel) .settings-container,
+.panel.settings.active:has(#account-tab.active-panel) .settings-content,
+.panel.settings.active #account-tab.active-panel,
+.panel.settings.active #account-tab .light-accounts-card{overflow:visible!important;}
+.panel.settings.active #account-tab .light-accounts-card{position:relative!important;}
+.panel.settings.active #account-tab .light-account-row.is-selected{position:relative!important;}
+.panel.settings.active #account-tab .v81-account-toggle{position:absolute!important;left:100%!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;width:19px!important;height:26px!important;min-width:0!important;min-height:0!important;}
+.v81-account-toggle svg{width:12px;height:12px;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts{position:absolute!important;left:calc(100% + 30px)!important;top:0!important;width:min(300px,calc((100vw - 385px)/2 - 20px))!important;margin:0!important;padding:8px!important;box-sizing:border-box!important;background:#080808!important;border:1px solid #29292d!important;box-shadow:0 8px 20px #0008;z-index:100;max-height: min(320px,60vh);overflow-y:auto!important;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts .light-account-info strong{overflow-wrap:anywhere;}
+@media(max-width:760px){.panel.settings.active #account-tab #light-account-cards.v82-side-accounts{left:auto!important;right:0!important;top:0!important;width:min(300px,85vw)!important;transform:translateY(80px);}}
+
+/* V83: account action icons */
+.panel.settings.active #account-tab #v77-logout svg{vertical-align:middle;display:inline-block;flex:none;margin-right:3px;}
+.panel.settings.active #account-tab .v77-add-icon svg{display:block;flex:none;}
+
+/* V84: red scrollbar for saved accounts flyout only */
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts{scrollbar-width:auto!important;scrollbar-color:auto!important;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts::-webkit-scrollbar{width:6px!important;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts::-webkit-scrollbar-track{background:#19191e!important;border-radius:0!important;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts::-webkit-scrollbar-thumb{background:#df0025!important;border:0!important;border-radius:0!important;}
+.panel.settings.active #account-tab #light-account-cards.v82-side-accounts::-webkit-scrollbar-thumb:hover{background:#ff2346!important;}
+
+/* V85: transparent add-skin tile */
+.panel.settings.active #appearance-tab #light-wardrobe-grid .light-wardrobe-add { background: transparent !important; background-color: transparent !important; }
+
+/* V88: About metadata */
+.panel.settings.active #launcher-tab .v88-version{font-size:12px;color:#aaa;line-height:1.4;}
+.panel.settings.active #launcher-tab .v88-copyright{font-size:11px;color:#999;margin:26px 0 8px;line-height:1.5;}
+
+/* V89: studio footer and non-interactive legal captions */
+#home-page .v89-studio-footer{margin-top:auto;flex-shrink:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:18px;}
+#home-page .v89-studio-footer .v71-brand{margin:0;min-height:60px;gap:10px;font-size:16px;line-height:1.3;}
+#home-page .v89-studio-footer .v71-brand .v66-logo{width:60px;height:60px;max-width:none;}
+#home-page .v89-legal{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;color:#999;font:400 11px "Segoe UI",Arial,sans-serif;text-align:center;cursor:default;pointer-events:none;}
+#home-page .v66-sidebar.compact .v89-legal{display:none;}
+#home-page .v66-sidebar.compact .v89-studio-footer .v66-logo{width:46px;height:46px;}
+@media(max-width:650px){#home-page .v89-legal{display:none;}#home-page .v89-studio-footer .v71-brand .v66-logo{width:46px;height:46px;}}
+
+/* V92: shared instance information popup */
+body .instance-tooltip { width: 220px; min-width: 0; max-width: calc(100vw - 8px); background: #19191e !important; border: 1px solid #303036; border-radius: 0 !important; padding: 8px 9px; text-align: left; font: 400 11px/1.55 'Segoe UI', Arial, sans-serif !important; box-sizing: border-box; box-shadow: none !important; pointer-events: none; transition: none; white-space: normal; overflow-wrap: anywhere; }
+.instance-tooltip .v66-tip-title { color: #d80921; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.instance-tooltip .v92-tip-version { color: #aaaab0; font-size: 10px; margin-bottom: 2px; }
+.instance-tooltip .v92-tip-description { color: #eeeeef; }
+
+/* V93: explicit overlay geometry and compact navigation */
+body > .instance-tooltip {position:fixed!important;z-index:2147483647!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:none!important;margin:0!important;}
+#home-page .instance-popup .v66-sidebar {background:linear-gradient(180deg,#22202a 0%,#17161b 48%,#080809 100%)!important;}
+#home-page .instance-popup .v66-sidebar.compact {flex:0 0 103px!important;width:103px!important;padding:14px 10px!important;gap:12px!important;}
+#home-page .instance-popup .v66-sidebar.compact .v66-profile {width:80px!important;height:80px!important;}
+#home-page .instance-popup .v66-sidebar.compact .v66-collapse {margin-right:7px;line-height:1.2;}
+#home-page .instance-popup .v66-sidebar.compact nav {margin-top:30px;gap:10px;}
+#home-page .instance-popup .v66-sidebar.compact nav button {min-height:44px;}
+#home-page .instance-popup .v66-sidebar.compact .v70-nav-icon {width:27px;height:27px;}
+
+.light-loading96 { display:flex; align-items:center; justify-content:center; min-height:90px; width:100%; pointer-events:none; grid-column:1/-1; }
+.light-loading96.global-loading96 { position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,.32); }
+.light-loading96 span { width:32px; height:32px; box-sizing:border-box; border:3px solid #303036; border-top-color:#d80921; border-radius:50%; animation:light-spin96 .8s linear infinite; }
+@keyframes light-spin96 { to { transform:rotate(360deg); } }
+/* V98: compact settings dialog, independent scroll and fixed footer */
+.panel.settings.active:has(#java-tab.active-panel) .settings-container{width:min(495px,94vw)!important;height:min(840px,92vh)!important;}
+#java-tab .v76-settings-scroll{padding:0 5px 12px 0;scrollbar-width:thin;scrollbar-color:#343434 transparent;}
+#java-tab .v98-install{display:grid;gap:6px;margin-bottom:24px;}
+#java-tab .v98-install label{font-weight:600;}
+#java-tab .v98-install input{width:100%;min-width:0;}
+#java-tab .v98-actions{display:flex;gap:7px;margin-top:5px;flex-wrap:wrap;}
+.panel.settings.active #java-tab #v98-default,.panel.settings.active #java-tab #v98-cache{background:#350a11!important;color:#e55a6d!important;}
+.panel.settings.active #java-tab #light-ram-range{height:5px!important;min-height:5px!important;max-height:5px!important;padding:0!important;}
+#java-tab .v74-slider{height:22px;min-height:22px;}
+#java-tab .v74-footer{border-top:1px solid #252525;justify-content:flex-end!important;}
+.panel.settings.active #java-tab .v74-footer button{width:auto!important;flex:0 0 auto!important;min-width:58px!important;}
+#java-tab .v76-section{margin-top:20px;padding-top:18px;gap:8px;}
+#java-tab .v76-section input{width:100%;}
+#java-tab .v76-section button{width:auto!important;justify-self:start;}
+
+/* V101: larger Save button, only enabled for unsaved changes. */
+.panel.settings.active #java-tab .v74-footer #light-ram-save{flex:1 1 140px!important;min-width:100px!important;max-width:210px!important;}
+.panel.settings.active #java-tab .v74-footer #light-ram-save:disabled{background:#292929!important;color:#888!important;opacity:1!important;cursor:not-allowed!important;box-shadow:none!important;transform:none!important;}

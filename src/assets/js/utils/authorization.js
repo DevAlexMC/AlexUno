@@ -1,4 +1,5 @@
 import database from './database.js';
+import config from './config.js';
 const fetch = require('node-fetch');
 let endpoint;
 export function configureAuthorization(cfg) { endpoint = cfg.authorizationUrl || ''; }
@@ -22,7 +23,7 @@ export async function checkAuthorization(code = '', candidate = null) {
             throw new Error('URL inválida');
         const response = await fetch(url.href, { method: 'POST', redirect: 'error', timeout: 12000,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, uuid, code, receipt: localStorage.getItem(key) || '' }) });
+            body: JSON.stringify({ name, uuid, code: '', receipt: localStorage.getItem(key) || '' }) });
         const result = await response.json();
         if (!response.ok || typeof result.allowed !== 'boolean')
             throw new Error('Respuesta inválida');
@@ -31,6 +32,13 @@ export async function checkAuthorization(code = '', candidate = null) {
             return { allowed: false, reason: 'changed' };
         if (!candidate && result.allowed && typeof result.receipt === 'string')
             localStorage.setItem(key, result.receipt);
+        if (!result.allowed && ['not_whitelisted', 'invalid_code', 'code_required'].includes(result.reason)) {
+            const instances = await config.getInstanceList();
+            const listed = instances.some(instance => instance.whitelistActive && Array.isArray(instance.whitelist) && instance.whitelist.some(user => String(user).toLowerCase() === name.toLowerCase()));
+            const active = await selectedAccount();
+            if (!candidate && String(active?.ID) !== String(account.ID)) return { allowed: false, reason: 'changed' };
+            if (listed) return { allowed: true, reason: 'instance_whitelist' };
+        }
         return result;
     }
     catch (error) {

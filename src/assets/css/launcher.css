@@ -151,3 +151,52 @@ body {
 .instance-card.active-instance {
     outline: 3px solid rgba(114,137,218,0.95);
 }
+
+/* V71: final library rules after all legacy imports and global card rules. */
+#home-page .instance-popup {font:400 14px 'Segoe UI',Arial,sans-serif!important;background:#101014!important;}
+#home-page .instance-popup :is(button,input,h2,strong,span,div) {font-family:'Segoe UI',Arial,sans-serif;}
+#home-page .instance-popup .v66-sidebar {flex:0 0 16.67vw;width:16.67vw;min-width:0;padding:12px 20px 16px;gap:0;background:linear-gradient(180deg,#202026,#101014 64%,#050506);}
+#home-page .instance-popup .v66-sidebar.compact {flex:0 0 5.85vw;width:5.85vw;padding:12px 8px 16px;}
+#home-page .v66-collapse {height:32px;line-height:24px;margin-bottom:12px;padding:0 4px;font-weight:400!important;}
+#home-page .v66-profile {width:clamp(65px,5.6vw,96px);height:clamp(65px,5.6vw,96px);border-radius:0;}
+#home-page .v66-sidebar.compact .v66-profile {width:100%;max-width:72px;height:auto;aspect-ratio:1;}
+#home-page .v66-user {margin:18px 0 20px;font-size:15px;font-weight:600;}
+#home-page .v66-sidebar nav {margin-top:0;gap:0;}
+#home-page .v66-sidebar nav button {height:42px;min-height:42px;padding:0 10px;font:400 14px 'Segoe UI',Arial,sans-serif!important;gap:10px;border-radius:0;}
+#home-page .v66-sidebar.compact nav {margin-top:32px;}
+#home-page .v66-sidebar.compact nav button {height:53px;}
+#home-page .v71-brand {margin-top:auto;display:flex;align-items:center;justify-content:center;gap:9px;color:#eee;font:400 14px 'Segoe UI',Arial,sans-serif;min-height:48px;}
+#home-page .v71-brand .v66-logo {margin:0;width:46px;height:46px;object-fit:contain;}
+#home-page .v66-sidebar.compact .v71-brand span {display:none;}
+#home-page .instance-popup .instances-tab {padding:0 2.2vw 24px;border-top:clamp(18px,1.7vw,28px) solid #d80921;}
+#home-page .instance-popup .instances-toolbar {margin:0 -2.2vw;padding:8px 20px;min-height:54px;gap:12px;}
+#home-page .instance-popup .instances-code-toggle {background:#242424!important;border:1px solid #505050!important;color:#ccc!important;width:36px!important;min-width:36px!important;height:34px!important;box-shadow:none!important;}
+#home-page .instance-popup .instances-code-toggle:hover {background:#d80921!important;color:white!important;}
+#home-page .instance-popup .instances-title {font:400 clamp(24px,2.5vw,42px)/1.15 'Segoe UI',Arial,sans-serif!important;margin:32px 0 20px;}
+#home-page .instance-popup .instances-title strong {font-weight:750;}
+#home-page .instance-popup .instances-List {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0;}
+#home-page .instance-popup .instance-card {display:flex;flex-direction:column;gap:0;padding:10px;border:1px solid transparent!important;outline:none!important;background:none!important;box-shadow:none!important;}
+#home-page .instance-popup .instance-card:hover,#home-page .instance-popup .instance-card:focus-visible {border-color:#d80921!important;}
+#home-page .instance-popup .instance-banner {position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;border-radius:0;}
+#home-page .instance-popup .instance-card-info {position:static;margin:8px 0 0;padding:0;}
+#home-page .instance-popup .instance-name {font:400 13px 'Segoe UI',Arial,sans-serif!important;text-shadow:none;}
+.instance-tooltip {font:400 12px/1.65 'Segoe UI',Arial,sans-serif!important;box-shadow:none!important;}
+@media(max-width:1000px){#home-page .instance-popup .instances-List{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){#home-page .instance-popup .instances-List{grid-template-columns:1fr;}#home-page .instance-popup .v66-sidebar{flex-basis:80px;width:80px;padding-inline:8px;}#home-page .v71-brand span{display:none;}}
+
+#home-page .instance-popup .instances-code-toggle, #home-page .instance-popup .instances-code-toggle:hover { background:rgba(150,150,160,.12)!important; border:1px solid rgba(180,180,190,.22)!important; color:#ddd!important; }
+
+/* V102: themed destructive confirmation */
+.light-delete-dialog {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto;padding:22px 24px;background:#080808;color:#eee;border:0;border-left:12px solid #d80921;border-radius:0;box-shadow:0 12px 40px #0009;font:14px/1.5 'Segoe UI',Arial,sans-serif;}
+.light-delete-dialog::backdrop {background:rgba(0,0,0,.7);}
+.light-delete-dialog header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
+.light-delete-dialog h2 {font:500 15px 'Segoe UI',Arial,sans-serif;color:#e50928;margin:0;}
+.light-delete-dialog .light-delete-name {display:block;overflow-wrap:anywhere;font-size:17px;}
+.light-delete-dialog p {margin:10px 0;color:#eee;}
+.light-delete-dialog p.light-delete-warning {color:#aaa;font-size:13px;}
+.light-delete-dialog footer {display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #333;margin-top:22px;padding-top:16px;}
+.light-delete-dialog button {cursor:pointer;border:1px solid #444;border-radius:0;background:#292929;color:#eee;padding:9px 16px;font:14px 'Segoe UI',Arial,sans-serif;}
+.light-delete-dialog button.light-delete-x {padding:0;width:25px;height:25px;font-size:20px;line-height:20px;}
+.light-delete-dialog button.light-delete-accept {background:#d80921;border-color:#d80921;color:#fff;}
+.light-delete-dialog button:hover {filter:brightness(1.2);}
+.light-delete-dialog button:focus-visible {outline:2px solid #eee;outline-offset:2px;}

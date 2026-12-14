@@ -11,35 +11,54 @@ const RPC = require('discord-rpc');
 const UpdateWindow = require("./assets/js/windows/updateWindow.js");
 const MainWindow = require("./assets/js/windows/mainWindow.js");
 const CLIENT_ID = '1561779992969478256';
-RPC.register(CLIENT_ID);
-const rpc = new RPC.Client({ transport: 'ipc' });
-let currentInstance = 'Sin Instancia';
-let currentPanel = 'home';
-async function setActivity(instanceName = currentInstance, panelName = currentPanel) {
-    if (!rpc)
-        return;
-    let details = 'En el menú principal';
-    if (panelName === 'settings') {
-        details = 'Configurando Launcher';
-    }
-    else if (panelName === 'login') {
-        details = 'En el login';
-    }
-    rpc.setActivity({
-        startTimestamp: new Date(),
-        largeImageKey: 'icon',
-        largeImageText: 'Light Client',
-        smallImageKey: 'icon',
-        details: details,
-        state: `Jugando: ${instanceName}`,
-        instance: true,
-    });
+let rpc = null, ready = false, enabled = true, game = null, quitting = false;
+const launcherStart = Date.now();
+let retry = null, pending = false;
+function activity() {
+    const base = { startTimestamp: new Date(game?.started || launcherStart), largeImageKey: 'icon', largeImageText: 'Light Client', instance: false };
+    if (!game) return base;
+    return { ...base, details: `En ${game.name}`.slice(0,128), state: `Minecraft ${game.version} ${game.loader}`.trim().slice(0,128), largeImageKey: game.image || 'icon', largeImageText: game.name.slice(0,128), smallImageKey: 'icon', smallImageText: 'Light Client' };
 }
-rpc.on('ready', () => {
-    console.log('Rich Presence conectado.');
-    setActivity();
-});
-rpc.login({ clientId: CLIENT_ID }).catch(console.error);
+async function publish() {
+    if (!ready || !rpc) return;
+    const client = rpc;
+    try {
+        if (!enabled) await client.clearActivity();
+        else await client.setActivity(activity());
+    } catch (error) {
+        if (enabled && game?.image && client === rpc && ready) {
+            try { await client.setActivity({ ...activity(), largeImageKey: 'icon' }); } catch (_) {}
+        }
+    }
+}
+function reconnect() {
+    if (!enabled || quitting || retry || pending || ready) return;
+    retry = setTimeout(() => { retry = null; connect(); }, 15000);
+}
+function connect() {
+    if (!enabled || quitting || pending || ready) return;
+    pending = true;
+    const client = new RPC.Client({ transport: 'ipc' });
+    rpc = client;
+    const lost = () => {
+        if (rpc !== client) return;
+        rpc = null; ready = false; pending = false;
+        reconnect();
+    };
+    client.on('disconnected', lost);
+    client.on('error', lost);
+    client.on('ready', () => {
+        if (rpc !== client) return;
+        ready = true; pending = false; void publish();
+    });
+    client.login({ clientId: CLIENT_ID }).catch(lost);
+}
+function setEnabled(value) {
+    enabled = value !== false;
+    if (!enabled && retry) { clearTimeout(retry); retry = null; }
+    if (ready) void publish();
+    else if (enabled) connect();
+}
 let dev = process.env.NODE_ENV === 'dev';
 if (dev) {
     let appPath = path.resolve('./data/Launcher').replace(/\\/g, '/');
@@ -160,15 +179,23 @@ ipcMain.handle('is-dark-theme', (_, theme) => {
         return false;
     return nativeTheme.shouldUseDarkColors;
 });
-ipcMain.on('instance-changed', (event, data) => {
-    currentInstance = data.instanceName;
-    setActivity(currentInstance, currentPanel);
-    console.log(`Instancia cambió a: ${currentInstance}`);
+ipcMain.on('light-rpc-preference', (_, value) => setEnabled(value));
+ipcMain.on('light-rpc-game', (_, data) => {
+    if (!data) game = null;
+    else {
+        const name = String(data.name || 'Minecraft');
+        const raw = String(data.loader || '');
+        const loader = ({ fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', none: 'Vanilla', vanilla: 'Vanilla' })[raw.toLowerCase()] || raw || 'Vanilla';
+        let image = '';
+        try { const url = new URL(data.image); if (url.protocol === 'https:' || url.protocol === 'http:') image = url.href; } catch (_) {}
+        game = { name, version: String(data.version || ''), loader, image, started: Date.now() };
+    }
+    void publish();
 });
-ipcMain.on('panel-changed', (event, data) => {
-    currentPanel = data.panelName;
-    setActivity(currentInstance, currentPanel);
-    console.log(`Panel cambió a: ${currentPanel}`);
+app.on('before-quit', () => {
+    quitting = true;
+    if (retry) clearTimeout(retry);
+    if (rpc) { const client = rpc; rpc = null; Promise.resolve(client.destroy()).catch(() => {}); }
 });
 app.on('window-all-closed', () => app.quit());
 autoUpdater.autoDownload = false;
@@ -210,3 +237,9 @@ autoUpdater.on('error', (err) => {
     if (updateWindow)
         updateWindow.webContents.send('error', err);
 });
+
+ipcMain.handle('light-choose-install-folder', async () => {
+ const result = await require('electron').dialog.showOpenDialog(MainWindow.getWindow(), {properties:['openDirectory','createDirectory']});
+ return result.canceled ? null : result.filePaths[0];
+});
+ipcMain.handle('light-clear-web-cache', async event => { await event.sender.session.clearCache(); return true; });

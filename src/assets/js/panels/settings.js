@@ -2,9 +2,9 @@
  * @author DevAlex
  * @license CC-BY-NC 4.0 - https://creativecommons.org/licenses/by-nc/4.0
  */
+import { skin2D } from "../utils/skin.js";
 import { notify } from '../utils/toast.js';
-import { changePanel, accountSelect, database, Slider, config, setStatus, popup, appdata, setBackground } from '../utils.js';
-import { checkNewsNotifications, markNewsAsRead, refreshNewsBadges } from '../utils/news-notifications.js';
+import { logoutActiveAccount, changePanel, accountSelect, database, Slider, config, popup, appdata, setBackground, pkg } from '../utils.js';
 const { ipcRenderer } = require('electron');
 const os = require('os');
 class Settings {
@@ -13,11 +13,16 @@ class Settings {
         this.config = config;
         this.db = new database();
         this.navBTN();
+        document.querySelectorAll(".v75-close").forEach(button => button.onclick = () => document.getElementById("save").click());
+        document.getElementById("v69-version").textContent = pkg.version || "—";
+        document.getElementById('v66-copy-system').onclick = () => {
+            const os = require('os');
+            require('electron').clipboard.writeText(`Light Client\n${os.platform()} ${os.release()} ${os.arch()}\nCPU: ${os.cpus()[0]?.model || '?'}\nRAM: ${(os.totalmem()/1073741824).toFixed(1)} GiB`);
+            document.getElementById('v66-support-status').textContent = 'Información copiada.';
+        };
         this.accounts();
         this.ram();
         this.profileSummary();
-        this.newsPanel();
-        refreshNewsBadges();
         this.appearancePanel();
     }
     navBTN() {
@@ -35,9 +40,8 @@ class Settings {
                 document.getElementById(`${id}-tab`)?.classList.add('active-panel');
                 if (id === 'java')
                     document.getElementById('light-ram-range')?.dispatchEvent(new Event('input'));
-                if (id === 'news')
-                    this.loadNews();
                 if (id === 'account') {
+                    this.accountsExpanded = false;
                     void this.renderAccounts();
                     void this.profileSummary();
                 }
@@ -46,17 +50,8 @@ class Settings {
         const saveBtn = document.querySelector('#save.settings-close-btn');
         if (saveBtn) {
             saveBtn.addEventListener('click', () => {
-                let activeSettingsBTN = document.querySelector('.active-tab');
-                let activeContainerSettings = document.querySelector('.active-panel');
-                if (activeSettingsBTN)
-                    activeSettingsBTN.classList.remove('active-tab');
-                document.querySelector('#account').classList.add('active-tab');
-                if (activeContainerSettings)
-                    activeContainerSettings.classList.remove('active-panel');
-                document.querySelector(`#account-tab`).classList.add('active-panel');
-                const cancelHome = document.querySelector('.cancel-home');
-                if (cancelHome)
-                    cancelHome.style.display = 'none';
+                // Keep the current tab intact until navigation commits.
+                // Resetting to Accounts here resized the visible modal during authorization.
                 changePanel('home');
             });
         }
@@ -65,6 +60,7 @@ class Settings {
         const feedback = document.getElementById('light-account-feedback');
         const list = document.getElementById('light-account-cards');
         const addButton = document.getElementById('light-add-account');
+        document.getElementById('v77-logout')?.addEventListener('click', logoutActiveAccount);
         addButton?.addEventListener('click', async () => {
             if (addButton.disabled || window.lightMicrosoftLoginPending)
                 return;
@@ -161,6 +157,8 @@ class Settings {
                         feedback.textContent = 'Sesión cerrada en el launcher.';
                 }
                 else if (action === 'select') {
+                    if (this.accountSwitchPending) return;
+                    this.accountSwitchPending = true;
                     const account = await this.db.readData('accounts', id);
                     if (!account)
                         throw new Error('No se encontró la cuenta.');
@@ -169,6 +167,7 @@ class Settings {
                     await this.db.updateData('configClient', cfg);
                     await changePanel('settings');
                     await accountSelect(account);
+                    this.accountsExpanded = false;
                     if (feedback)
                         feedback.textContent = `Cuenta ${account.name || 'Microsoft'} seleccionada.`;
                     window.dispatchEvent(new Event('instances-updated'));
@@ -183,6 +182,7 @@ class Settings {
             }
             finally {
                 button.disabled = false;
+                if (action === 'select') this.accountSwitchPending = false;
             }
         });
         window.addEventListener('light-accounts-changed-selection', () => { void this.refreshSkinPlayerName(); });
@@ -215,6 +215,8 @@ class Settings {
             return true;
         });
         list.replaceChildren();
+        const currentList = document.getElementById("light-account-current");
+        currentList.replaceChildren();
         if (!accounts.length) {
             const empty = document.createElement('p');
             empty.className = 'light-empty-accounts';
@@ -223,16 +225,22 @@ class Settings {
         }
         for (const account of accounts) {
             const active = String(cfg.account_selected) === String(account.ID);
-            const card = document.createElement('article');
+            const card = document.createElement(active ? 'article' : 'button');
+            if (!active) { card.type = 'button'; card.dataset.accountAction = 'select'; card.dataset.accountId = account.ID; }
             card.className = `light-account-row light-account-tile${active ? ' is-selected' : ''}`;
             const identity = account.uuid || account.profile?.id || account.id || '';
             const avatarColumn = document.createElement('div');
             avatarColumn.className = 'light-account-avatar-column';
             const avatar = document.createElement('img');
             avatar.className = 'light-account-skin-head';
-            avatar.alt = `Cabeza de ${account.name || 'Minecraft'}`;
-            avatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(account.name || identity || 'Steve')}/96`;
-            avatar.onerror = () => { avatar.onerror = null; avatar.src = 'https://mc-heads.net/avatar/Steve/96'; };
+            avatar.alt = `Avatar de ${account.name || 'Minecraft'}`;
+            avatar.src = 'assets/images/default/steve-skin.png';
+            const key = String(account.uuid || account.id || account.name || account.ID || '');
+            const texture = localStorage.getItem('hexa-sidebar-skin:' + key) || account.profile?.skins?.[0]?.base64 || account.profile?.skins?.[0]?.url;
+            void (async () => {
+                try { avatar.src = await new skin2D().creatBustTexture(texture || 'assets/images/default/steve-skin.png'); }
+                catch (_) { avatar.src = await new skin2D().creatBustTexture('assets/images/default/steve-skin.png'); }
+            })().catch(console.warn);
             const code = document.createElement('span');
             code.className = 'light-account-code';
             code.textContent = identity ? String(identity) : 'Sin UUID disponible';
@@ -242,26 +250,35 @@ class Settings {
             info.className = 'light-account-info';
             const name = document.createElement('strong');
             name.textContent = account.name || 'Cuenta Microsoft';
-            const actions = document.createElement('div');
-            actions.className = 'light-account-row-actions';
-            const select = document.createElement('button');
-            select.type = 'button';
-            select.className = 'btn-secondary';
-            select.textContent = active ? 'Seleccionada' : 'Seleccionar';
-            select.disabled = active;
-            select.dataset.accountAction = 'select';
-            select.dataset.accountId = account.ID;
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.className = 'light-remove-account';
-            remove.textContent = 'Salir';
-            remove.dataset.accountAction = 'remove';
-            remove.dataset.accountId = account.ID;
-            actions.append(select, remove);
-            info.append(name, actions);
+            info.append(name);
+            const status = document.createElement('span');
+            status.className = active ? 'v77-active-status' : 'v81-inactive-status';
+            status.textContent = active ? 'Cuenta activa' : 'Cuenta inactiva';
+            info.append(status);
             card.append(avatarColumn, info, code);
-            list.append(card);
+            (active ? currentList : list).append(card);
         }
+        const activeCard = currentList.querySelector('.is-selected');
+        const hasOthers = !!activeCard && list.querySelector('[data-account-action="select"]') !== null;
+        if (!hasOthers) this.accountsExpanded = false;
+        list.classList.toggle('v82-side-accounts', hasOthers);
+        list.hidden = hasOthers ? !this.accountsExpanded : !!activeCard;
+        if (hasOthers) {
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'v81-account-toggle';
+            toggle.setAttribute('aria-controls', list.id);
+            toggle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+            const sync = () => {
+                toggle.setAttribute('aria-expanded', String(!!this.accountsExpanded));
+                toggle.setAttribute('aria-label', this.accountsExpanded ? 'Ocultar otras cuentas' : 'Mostrar otras cuentas');
+                list.hidden = !this.accountsExpanded;
+            };
+            toggle.addEventListener('click', () => { this.accountsExpanded = !this.accountsExpanded; sync(); });
+            activeCard.append(toggle);
+            sync();
+        }
+
     }
     async setInstance(auth) {
         let configClient = await this.db.readData('configClient') || {};
@@ -275,7 +292,7 @@ class Settings {
                         let newInstanceSelect = instancesList.find(i => i.whitelistActive == false);
                         if (newInstanceSelect) {
                             configClient.instance_selct = newInstanceSelect.name;
-                            await setStatus(newInstanceSelect.status);
+
                         }
                     }
                 }
@@ -285,6 +302,8 @@ class Settings {
     }
     async ram() {
         const slider = document.getElementById('light-ram-range');
+        const close = document.getElementById('v74-close');
+        if (close) close.onclick = () => document.getElementById('save')?.click();
         const value = document.getElementById('light-ram-value');
         const number = document.getElementById('light-ram-number');
         const toggle = document.getElementById('light-ram-toggle');
@@ -298,6 +317,7 @@ class Settings {
         const freeLabel = document.getElementById('free-ram');
         if (!slider || !save || !feedback)
             return;
+        save.disabled = true;
         const totalGB = os.totalmem() / (1024 ** 3);
         const minMB = 512;
         const stepMB = 32;
@@ -337,6 +357,31 @@ class Settings {
         };
         refreshFree();
         const current = await this.db.readData('configClient') || {};
+        const rpcToggle = document.getElementById('light-rpc-enabled');
+        rpcToggle.checked = current.launcher_config?.discord_rpc !== false;
+        ipcRenderer.send('light-rpc-preference', rpcToggle.checked);
+        const translateRPC = () => { const en = document.documentElement.lang === 'en'; document.getElementById('light-rpc-description').textContent = en ? 'Show your Light Client activity on Discord.' : 'Muestra tu actividad de Light Client en Discord.'; document.getElementById('light-rpc-label').textContent = en ? 'Show activity on Discord' : 'Mostrar actividad en Discord'; };
+        translateRPC();
+        new MutationObserver(translateRPC).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+        const cacheButton = document.getElementById('v98-cache');
+        cacheButton.onclick = async () => {
+            if (cacheButton.disabled) return;
+            cacheButton.disabled = true;
+            try {
+                await ipcRenderer.invoke('light-clear-web-cache');
+                notify(document.documentElement.lang === 'en' ? 'Web cache cleared.' : 'Caché web eliminada.', 'success');
+            } catch (e) {
+                notify(document.documentElement.lang === 'en' ? 'Could not clear web cache.' : 'No se pudo limpiar la caché.', 'error');
+            } finally { cacheButton.disabled = false; }
+        };
+        const minInput = document.getElementById('v75-min-ram');
+        const downloads = document.getElementById('v76-downloads');
+        const width = document.getElementById('v76-width');
+        const height = document.getElementById('v76-height');
+        minInput.value = String(Math.max(512, Math.round((current.java_config?.java_memory?.min || 1)*1024)));
+        downloads.value = current.launcher_config?.download_multi || 5;
+        width.value = current.game_config?.screen_size?.width || 854;
+        height.value = current.game_config?.screen_size?.height || 480;
         const savedGB = Number(current.java_config?.java_memory?.max);
         const initialMB = Number.isFinite(savedGB) && savedGB > 0 ? savedGB * 1024 : 2048;
         slider.value = String(clamp(initialMB));
@@ -345,8 +390,10 @@ class Settings {
         const updateLabel = () => {
             ensureRamTicks();
             const chosenMB = Number(slider.value);
+            minInput.max = String(chosenMB);
+            if (Number(minInput.value) > chosenMB) minInput.value = String(chosenMB);
             if (value)
-                value.textContent = `${chosenMB} MB`;
+                value.textContent = `${(chosenMB / 1024).toFixed(1)} GiB`;
             if (number && document.activeElement !== number)
                 number.value = String(chosenMB);
             const progress = maxMB === minMB ? 100 : (chosenMB - minMB) / (maxMB - minMB) * 100;
@@ -379,24 +426,66 @@ class Settings {
                 slider.disabled = !toggle.checked;
                 if (number)
                     number.disabled = !toggle.checked;
-                save.disabled = !toggle.checked;
+                syncSave();
                 slider.closest('.light-modrinth-ram')?.classList.toggle('light-ram-disabled', !toggle.checked);
                 feedback.textContent = toggle.checked ? '' : 'Activa la edición para cambiar la RAM. La configuración guardada no cambia.';
             });
         updateLabel();
+        const fields = [slider, minInput, number, downloads, width, height, rpcToggle].filter(Boolean);
+        const snapshot = () => JSON.stringify([... [slider, minInput, downloads, width, height].map(el => Number(el.value)), rpcToggle.checked]);
+        let baseline = snapshot();
+        let saving = false;
+        const syncSave = () => {
+            const rpcChanged = rpcToggle.checked !== JSON.parse(baseline)[5];
+            save.disabled = saving || (!rpcChanged && ((toggle && !toggle.checked) || snapshot() === baseline || !fields.every(el => el.checkValidity())));
+        };
+        for (const field of fields) {
+            field.addEventListener('input', syncSave);
+            field.addEventListener('change', syncSave);
+        }
+        syncSave();
         save.onclick = async () => {
+            if (save.disabled || saving) return;
+            const rpcChanged = rpcToggle.checked !== JSON.parse(baseline)[5];
+            if (rpcChanged && (window.lightInstanceInstalling || window.lightInstanceRunning || snapshot() === JSON.stringify([...JSON.parse(baseline).slice(0, 5), rpcToggle.checked]))) {
+                saving = true;
+                const preference = rpcToggle.checked;
+                syncSave();
+                try {
+                    const data = await this.db.readData('configClient') || {};
+                    data.launcher_config = { ...data.launcher_config, discord_rpc: preference };
+                    await this.db.updateData('configClient', data);
+                    baseline = JSON.stringify([...JSON.parse(baseline).slice(0, 5), preference]);
+                    ipcRenderer.send('light-rpc-preference', preference);
+                    const en = document.documentElement.lang === 'en';
+                    feedback.textContent = en ? 'Discord preference saved.' : 'Preferencia de Discord guardada.';
+                    notify(feedback.textContent, 'success');
+                } catch (error) {
+                    console.error(error);
+                    notify(document.documentElement.lang === 'en' ? 'Could not save Discord preference.' : 'No se pudo guardar la preferencia de Discord.', 'error');
+                } finally { saving = false; syncSave(); }
+                return;
+            }
             const chosenMB = Number(slider.value);
             if (!Number.isFinite(chosenMB) || chosenMB < minMB || chosenMB > maxMB) {
                 feedback.textContent = 'Selecciona una cantidad de RAM válida.';
                 return;
             }
+            saving = true;
+            syncSave();
             try {
                 const data = await this.db.readData('configClient') || {};
                 data.java_config ||= {};
                 const max = chosenMB / 1024;
-                const min = Math.min(1, max);
+                const min = Number(minInput.value) / 1024;
+                if (!minInput.checkValidity() || !downloads.checkValidity() || !width.checkValidity() || !height.checkValidity() || ![min, Number(downloads.value), Number(width.value), Number(height.value)].every(n => Number.isFinite(n) && n > 0) || min > max) { feedback.textContent = 'Revisa los valores de configuración.'; return; }
+                data.launcher_config = { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true, ...data.launcher_config, download_multi: Number(downloads.value), discord_rpc: rpcToggle.checked };
+                data.game_config = { ...data.game_config, screen_size: { width: Number(width.value), height: Number(height.value) } };
                 data.java_config.java_memory = { min, max };
+                const committed = JSON.stringify([chosenMB, min * 1024, data.launcher_config.download_multi, data.game_config.screen_size.width, data.game_config.screen_size.height, rpcToggle.checked]);
                 await this.db.updateData('configClient', data);
+                baseline = committed;
+                ipcRenderer.send('light-rpc-preference', data.launcher_config.discord_rpc);
                 refreshFree();
                 feedback.textContent = `Guardado: ${chosenMB} MB para Minecraft. Se aplicará en el próximo inicio del juego.`;
                 notify(`RAM guardada: ${chosenMB} MB`, 'success');
@@ -405,6 +494,9 @@ class Settings {
                 console.error('Error guardando RAM:', err);
                 feedback.textContent = 'No se pudo guardar la RAM. Revisa la consola.';
                 notify('No se pudo guardar la RAM.', 'error');
+            } finally {
+                saving = false;
+                syncSave();
             }
         };
     }
@@ -524,6 +616,7 @@ class Settings {
     }
     appearancePanel() {
         const file = document.getElementById('light-skin-file');
+        document.getElementById('v76-choose-png').onclick = () => file.click();
         const stage = document.getElementById('light-character-stage');
         const canvas = document.getElementById('light-skin-canvas');
         const status = document.getElementById('light-appearance-status');
@@ -541,9 +634,9 @@ class Settings {
             return;
         }
         const viewer = new skinview3d.SkinViewer({ canvas, width: 320, height: 440 });
-        viewer.zoom = 0.85;
+        viewer.zoom = 1.12;
         viewer.fov = 70;
-        viewer.camera.position.set(25, 6.9, 45);
+        viewer.camera.position.set(20, 6.9, 34);
         viewer.controls.target.set(0, 1.9, 0);
         viewer.camera.lookAt(0, 1.9, 0);
         viewer.controls.enableRotate = true;
@@ -574,7 +667,7 @@ class Settings {
         play?.addEventListener('click', () => {
             walking = !walking;
             viewer.animation = walking ? new skinview3d.WalkingAnimation() : null;
-            play.textContent = walking ? '❚❚' : '▶';
+
             play.title = walking ? 'Pausar' : 'Reproducir';
             play.setAttribute('aria-label', play.title);
             play.setAttribute('aria-pressed', String(walking));
@@ -602,14 +695,30 @@ class Settings {
         const capeGrid = document.getElementById('light-capes-grid');
         const capeStatus = document.getElementById('light-capes-status');
         let library = [], owner = '', chosen = '', deleteId = '', capes = [], activeCapeId = '', pendingCape = '';
-        let busy = false;
+        let busy = false, profileReady = false, skinChanged = false;
+        const saveButton = document.getElementById('light-appearance-save');
+        const syncSave = () => { saveButton.disabled = !profileReady || busy || loadingProfile || !(skinChanged || model.value !== savedModel || pendingCape !== activeCapeId); };
+        const sameSkin = async (blob) => {
+            if (!activeSkinBlob || blob.size !== activeSkinBlob.size) return false;
+            const a = new Uint8Array(await blob.arrayBuffer()), b = new Uint8Array(await activeSkinBlob.arrayBuffer());
+            return a.every((v, i) => v === b[i]);
+        };
+        syncSave();
         const accountKey = async () => { const a = await this.premiumAccount(); return String(a?.uuid || a?.id || a?.name || a?.ID || ''); };
         const dataURL = blob => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
         const toBlob = async (url) => (await fetch(url)).blob();
         const store = next => { if (!owner)
             throw new Error('No hay cuenta seleccionada.'); localStorage.setItem('hexa-wardrobe:' + owner, JSON.stringify(next)); library = next; };
         const setModel = value => { model.value = value; document.querySelectorAll('#light-model-choices .light-choice').forEach(b => b.classList.toggle('active', b.dataset.model === value)); };
-        const thumbnail = async (url, target) => { const img = new Image(); img.src = url; await img.decode(); const ctx = target.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 8, 8, 8, 8, 0, 0, 64, 64); ctx.drawImage(img, 40, 8, 8, 8, 0, 0, 64, 64); };
+        const thumbnail = async (url, target) => {
+            const img = new Image();
+            img.src = await new skin2D().creatBustTexture(url);
+            await img.decode();
+            const ctx = target.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, target.width, target.height);
+            ctx.drawImage(img, 0, 0, target.width, target.height);
+        };
         const renderLibrary = () => {
             menu.hidden = true;
             grid.replaceChildren();
@@ -628,18 +737,18 @@ class Settings {
                 btn.type = 'button';
                 btn.className = 'light-wardrobe-tile';
                 btn.classList.toggle('active', item.id === chosen);
-                btn.title = item.name;
                 btn.setAttribute('aria-label', item.name);
                 const thumb = document.createElement('canvas');
                 thumb.width = thumb.height = 64;
                 btn.append(thumb);
                 void thumbnail(item.data, thumb).catch(console.warn);
                 btn.onclick = async () => { if (busy || loadingProfile)
-                    return; busy = true; try {
+                    return; busy = true; syncSave(); try {
                     const blob = await toBlob(item.data);
                     setModel(item.model);
                     await loadSkinBlob(blob);
                     selectedFile = blob;
+                    skinChanged = !(await sameSkin(blob));
                     chosen = item.id;
                     renderLibrary();
                 }
@@ -647,7 +756,7 @@ class Settings {
                     status.textContent = e.message;
                 }
                 finally {
-                    busy = false;
+                    busy = false; syncSave();
                 } };
                 btn.oncontextmenu = e => {
                     e.preventDefault();
@@ -669,7 +778,7 @@ class Settings {
             store(library.filter(x => x.id !== deleteId));
             if (chosen === deleteId) {
                 chosen = '';
-                selectedFile = null;
+                selectedFile = null; skinChanged = false;
                 setModel(savedModel);
                 await loadSkinBlob(activeSkinBlob);
             }
@@ -679,7 +788,7 @@ class Settings {
             status.textContent = e.message;
         }
         finally {
-            menu.hidden = true;
+            menu.hidden = true; syncSave();
         } };
         document.addEventListener('click', e => { if (!menu.contains(e.target))
             menu.hidden = true; });
@@ -728,41 +837,22 @@ class Settings {
                 btn.addEventListener('mouseleave', hideCapeTip);
                 btn.addEventListener('focus', () => showCapeTip(btn));
                 btn.addEventListener('blur', hideCapeTip);
-                btn.onclick = () => { pendingCape = cape.id; renderCapes(); };
+                btn.onclick = async () => { pendingCape = cape.id; syncSave(); dialog.close(); try { await viewer.loadCape(cape.url || null); status.textContent = '';  } catch (err) { status.textContent = err.message; } };
                 capeGrid.append(btn);
             }
         };
         document.getElementById('light-capes-open').onclick = async () => { if (busy || loadingProfile)
-            return; dialog.showModal(); capeStatus.textContent = 'Cargando capas…'; capeGrid.replaceChildren(); const apply = document.getElementById('light-capes-apply'); apply.disabled = true; try {
+            return; dialog.showModal(); capeStatus.textContent = 'Cargando capas…'; capeGrid.replaceChildren(); try {
             const profile = await this.premiumRequest('profile');
             capes = profile.capes || [];
-            activeCapeId = capes.find(x => x.state === 'ACTIVE')?.id || '';
-            pendingCape = activeCapeId;
             renderCapes();
             capeStatus.textContent = '';
-            apply.disabled = false;
-        }
-        catch (e) {
-            capeStatus.textContent = e.message;
-        } };
+        } catch (e) { capeStatus.textContent = e.message; } };
         document.getElementById('light-capes-close').onclick = () => dialog.close();
-        document.getElementById('light-capes-apply').onclick = async (e) => { if (busy)
-            return; busy = true; const btn = e.currentTarget; btn.disabled = true; try {
-            await this.premiumRequest('cape', { capeId: pendingCape });
-            activeCapeId = pendingCape;
-            await viewer.loadCape(capes.find(x => x.id === activeCapeId)?.url || null);
-            dialog.close();
-            notify('Capa actualizada correctamente.', 'success');
-        }
-        catch (err) {
-            capeStatus.textContent = err.message;
-        }
-        finally {
-            busy = false;
-            btn.disabled = false;
-        } };
         const displayActiveCape = async (profile) => {
             const activeCape = (profile.capes || []).find(c => c.state === 'ACTIVE');
+            capes = profile.capes || [];
+            activeCapeId = pendingCape = activeCape?.id || '';
             const serial = ++capeLoadSerial;
             try {
                 await viewer.loadCape(activeCape?.url || null);
@@ -776,7 +866,8 @@ class Settings {
             const btn = e.target.closest('[data-model]');
             if (!btn)
                 return;
-            model.value = btn.dataset.model;
+            if (busy || loadingProfile) return;
+            model.value = btn.dataset.model; syncSave();
             document.querySelectorAll('#light-model-choices .light-choice').forEach(b => b.classList.toggle('active', b === btn));
             if (selectedFile || activeSkinBlob) {
                 try {
@@ -815,25 +906,26 @@ class Settings {
                 renderLibrary();
                 await loadSkinBlob(candidate);
                 selectedFile = candidate;
+                skinChanged = !(await sameSkin(candidate));
                 status.textContent = '';
             }
             catch (err) {
                 status.textContent = err.message || 'No se pudo abrir la skin.';
             }
             finally {
-                URL.revokeObjectURL(url);
+                URL.revokeObjectURL(url); syncSave();
             }
         });
         const refresh = async () => {
             if (loadingProfile || busy)
                 return;
             status.textContent = '';
-            loadingProfile = true;
+            loadingProfile = true; profileReady = false; syncSave();
             try {
                 const key = await accountKey();
                 if (key !== owner) {
                     owner = key;
-                    selectedFile = null;
+                    selectedFile = null; skinChanged = false;
                     activeSkinBlob = null;
                     chosen = '';
                     library = [];
@@ -845,6 +937,7 @@ class Settings {
                 renderLibrary();
                 const profile = await this.premiumRequest('profile');
                 await displayActiveCape(profile);
+                selectedFile = null; skinChanged = false; chosen = "";
                 const skin = profile.skins?.find(s => s.state === 'ACTIVE') || profile.skins?.[0];
                 if (skin) {
                     savedModel = String(skin.variant || 'classic').toLowerCase() === 'slim' ? 'slim' : 'classic';
@@ -881,13 +974,13 @@ class Settings {
                         console.warn('Skin:', err);
                     }
                 }
-                status.textContent = '';
+                status.textContent = ''; profileReady = true; renderLibrary();
             }
             catch (err) {
                 status.textContent = err.message || String(err);
             }
             finally {
-                loadingProfile = false;
+                loadingProfile = false; syncSave();
             }
         };
         document.getElementById('light-appearance-save')?.addEventListener('click', async (e) => {
@@ -896,9 +989,10 @@ class Settings {
                 return;
             }
             const save = e.currentTarget;
-            const updateSkin = Boolean(selectedFile) || model.value !== savedModel;
-            if (!updateSkin) {
-                status.textContent = 'No hay cambios pendientes.';
+            const updateSkin = skinChanged || model.value !== savedModel;
+            const updateCape = pendingCape !== activeCapeId;
+            if (!updateSkin && !updateCape) {
+                syncSave();
                 return;
             }
             const skinBlob = selectedFile || activeSkinBlob;
@@ -906,6 +1000,8 @@ class Settings {
                 status.textContent = 'Selecciona un PNG para guardar ese modelo.';
                 return;
             }
+            if (busy) return;
+            busy = true; syncSave();
             save.disabled = true;
             status.textContent = 'Guardando cambios…';
             const completed = [];
@@ -930,7 +1026,7 @@ class Settings {
                     }
                     savedModel = model.value;
                     activeSkinBlob = skinBlob;
-                    selectedFile = null;
+                    selectedFile = null; skinChanged = false;
                     if (chosen) {
                         try {
                             store(library.map(x => x.id === chosen ? { ...x, model: savedModel } : x));
@@ -941,128 +1037,25 @@ class Settings {
                     }
                     completed.push('skin y modelo');
                 }
+                if (updateCape) {
+                    await this.premiumRequest('cape', { capeId: pendingCape });
+                    activeCapeId = pendingCape;
+                    completed.push('capa');
+                }
                 status.textContent = 'Cambios guardados correctamente.';
-                notify('Skin y modelo guardados correctamente.', 'success');
+                notify('Cambios guardados correctamente.', 'success');
             }
             catch (err) {
                 status.textContent = (completed.length ? 'Se guardó ' + completed.join(' y ') + ', pero hubo un error con el resto: ' : 'No se pudieron guardar los cambios: ') + (err.message || String(err));
             }
             finally {
-                save.disabled = false;
+                busy = false; syncSave();
+                syncSave();
             }
         });
         document.getElementById('appearance')?.addEventListener('click', refresh);
         window.addEventListener('light-accounts-changed-selection', () => { dialog.close(); void refresh(); });
     }
-    newsPanel() {
-        document.getElementById('light-news-refresh')?.addEventListener('click', () => this.loadNews());
-    }
-    async loadNews() {
-        const list = document.querySelector('.light-news-list');
-        const status = document.getElementById('light-news-status');
-        if (!list || !status)
-            return;
-        if (this.newsLoading)
-            return;
-        this.newsLoading = true;
-        status.classList.remove('light-news-empty');
-        status.textContent = 'Cargando noticias...';
-        list.replaceChildren();
-        try {
-            const result = await checkNewsNotifications();
-            if (!result)
-                throw new Error('Sin respuesta del webhost');
-            markNewsAsRead(result);
-            if (result && !Array.isArray(result) && result.enabled === false) {
-                status.classList.add('light-news-empty');
-                status.textContent = 'No hay noticias disponibles por el momento.';
-                return;
-            }
-            const news = (Array.isArray(result) ? result : (Array.isArray(result?.news) ? result.news : [])).filter(item => item && typeof item === 'object' && item.enabled !== false);
-            status.classList.toggle('light-news-empty', news.length === 0);
-            status.textContent = news.length ? '' : 'No hay noticias disponibles por el momento.';
-            for (const item of news) {
-                if (!item || typeof item !== 'object')
-                    continue;
-                const card = document.createElement('article');
-                card.className = 'light-news-card';
-                const images = Array.isArray(item.images) ? item.images : (item.image ? [item.image] : []);
-                const safeImages = images.filter(value => {
-                    if (typeof value !== 'string')
-                        return false;
-                    try {
-                        return ['https:', 'http:'].includes(new URL(value).protocol);
-                    }
-                    catch {
-                        return false;
-                    }
-                });
-                if (safeImages.length) {
-                    let index = 0;
-                    const gallery = document.createElement('div');
-                    gallery.className = 'light-news-gallery';
-                    const imageFrame = document.createElement('div');
-                    imageFrame.className = 'light-news-image-frame';
-                    const image = document.createElement('img');
-                    image.loading = 'lazy';
-                    image.referrerPolicy = 'no-referrer';
-                    const corner = document.createElement('span');
-                    corner.className = 'light-news-corner-title';
-                    corner.textContent = String(item.image_title || item.banner_title || item.tag || 'LIGHT CLIENT');
-                    imageFrame.append(image, corner);
-                    const show = () => {
-                        imageFrame.style.setProperty('--light-news-backdrop', `url("${safeImages[index].replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`);
-                        image.src = safeImages[index];
-                        image.alt = `${String(item.title || 'Noticia')} - imagen ${index + 1} de ${safeImages.length}`;
-                        if (counter)
-                            counter.textContent = `${index + 1} / ${safeImages.length}`;
-                    };
-                    let counter = null;
-                    gallery.append(imageFrame);
-                    if (safeImages.length > 1) {
-                        const nav = document.createElement('div');
-                        nav.className = 'light-news-gallery-nav';
-                        const previous = document.createElement('button');
-                        previous.type = 'button';
-                        previous.textContent = '‹';
-                        previous.setAttribute('aria-label', 'Imagen anterior');
-                        counter = document.createElement('span');
-                        counter.className = 'light-news-image-count';
-                        const next = document.createElement('button');
-                        next.type = 'button';
-                        next.textContent = '›';
-                        next.setAttribute('aria-label', 'Imagen siguiente');
-                        previous.addEventListener('click', () => { index = (index - 1 + safeImages.length) % safeImages.length; show(); });
-                        next.addEventListener('click', () => { index = (index + 1) % safeImages.length; show(); });
-                        nav.append(previous, counter, next);
-                        gallery.append(nav);
-                    }
-                    show();
-                    card.append(gallery);
-                }
-                const body = document.createElement('div');
-                body.className = 'light-news-body';
-                const heading = document.createElement('h3');
-                heading.textContent = String(item.title || 'Noticia de Light Studio');
-                const content = document.createElement('p');
-                content.className = 'light-news-text';
-                content.textContent = String(item.description || item.content || '');
-                const meta = document.createElement('div');
-                meta.className = 'light-news-meta';
-                const date = new Date(item.publish_date || item.date || '');
-                meta.textContent = [item.author || 'Light Studio', Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-ES')].filter(Boolean).join(' · ');
-                body.append(heading, content, meta);
-                card.append(body);
-                list.append(card);
-            }
-        }
-        catch (error) {
-            console.warn('Error cargando noticias:', error);
-            status.textContent = 'No se pudieron cargar las noticias. Comprueba la conexión y la ruta news.json.';
-        }
-        finally {
-            this.newsLoading = false;
-        }
-    }
+
 }
 export default Settings;

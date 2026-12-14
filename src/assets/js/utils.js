@@ -1,9 +1,9 @@
+import { beginLoading } from './utils/loading.js';
 /**
  * @author DevAlex
  * @license CC-BY-NC 4.0 - https://creativecommons.org/licenses/by-nc/4.0
  */
 const { ipcRenderer } = require('electron');
-const { Status } = require('minecraft-java-core');
 const fs = require('fs');
 const pkg = require('../package.json');
 import config from './utils/config.js';
@@ -50,6 +50,33 @@ async function revokeSession(result, expected) {
         signingOut = false;
     }
 }
+async function logoutActiveAccount() {
+    if (signingOut || window.lightMicrosoftLoginPending) return;
+    if (window.lightInstanceInstalling || window.lightInstanceRunning) {
+        notify('Cierra Minecraft o espera a que termine la instalación antes de cerrar sesión.', 'warning');
+        return;
+    }
+    signingOut = true;
+    try {
+        const db = new database();
+        const cfg = await db.readData('configClient');
+        localStorage.setItem('light-auth-force-login', '1');
+        if (cfg) {
+            const id = cfg.account_selected;
+            cfg.account_selected = null;
+            await db.updateData('configClient', cfg);
+            if (id != null) await db.deleteData('accounts', id);
+        }
+        document.querySelectorAll('.login-tabs').forEach(tab => tab.style.display = 'none');
+        const login = document.querySelector('.login-select');
+        if (login) login.style.display = 'block';
+        await changePanel('login');
+        window.dispatchEvent(new Event('light-accounts-changed'));
+    } catch (error) {
+        console.error(error);
+        notify('No se pudo cerrar sesión.', 'error');
+    } finally { signingOut = false; }
+}
 let monitoring = false;
 setInterval(async () => {
     if (monitoring || signingOut || !document.querySelector('.panel.home.active, .panel.settings.active'))
@@ -81,6 +108,8 @@ async function setBackground(theme) {
     body.style.backgroundSize = 'cover';
 }
 async function changePanel(id, verified = null, restoring = false) {
+    const done = beginLoading();
+    try {
     const request = ++panelRequest;
     if (id === 'home' || id === 'settings') {
         const account = await selectedAccount();
@@ -105,11 +134,9 @@ async function changePanel(id, verified = null, restoring = false) {
     let panel = document.querySelector(`.${id}`);
     if (!panel)
         return;
-    let active = document.querySelector(`.active`);
-    if (active)
-        active.classList.remove("active");
     if (id === 'settings' || id === 'login') {
         await setBackground(false);
+        if (request !== panelRequest) return;
     }
     try {
         if (id !== 'settings') {
@@ -144,6 +171,11 @@ async function changePanel(id, verified = null, restoring = false) {
     panel.classList.add("active");
     rememberAuthorizationPanel(id === 'authorization');
     ipcRenderer.send('panel-changed', { panelName: id });
+    if (id === 'home' && window.lightOpenInstancesPending && window.lightOpenInstances) {
+        window.lightOpenInstancesPending = false;
+        window.lightOpenInstances();
+    }
+    } finally { done(); }
 }
 async function appdata() {
     return await ipcRenderer.invoke('appData').then(path => path);
@@ -216,48 +248,4 @@ window.addEventListener('light-skin-updated', event => {
     }
     void headplayer(skinDataUrl).catch(error => console.warn('Avatar 2D:', error));
 });
-let latestStatusRequest = 0;
-async function setStatus(opt, instanceName = null) {
-    const requestId = ++latestStatusRequest;
-    const nameEl = document.querySelector('.server-status-name');
-    const statusEl = document.querySelector('.server-status-text');
-    const countWrap = document.querySelector('.status-player-count');
-    const countEl = document.querySelector('.status-player-count .player-count');
-    if (nameEl)
-        nameEl.textContent = instanceName || opt?.nameServer || 'Light Studio';
-    if (!statusEl)
-        return;
-    const showOffline = () => {
-        if (requestId !== latestStatusRequest)
-            return;
-        statusEl.classList.add('red');
-        statusEl.textContent = 'Fuera de línea - 0 ms';
-        if (countWrap)
-            countWrap.classList.add('red');
-        if (countEl)
-            countEl.textContent = '0';
-    };
-    if (!opt?.ip) {
-        showOffline();
-        return;
-    }
-    try {
-        const response = await new Status(opt.ip, opt.port).getStatus();
-        if (requestId !== latestStatusRequest)
-            return;
-        if (!response || response.error) {
-            showOffline();
-            return;
-        }
-        statusEl.classList.remove('red');
-        statusEl.textContent = `En línea - ${response.ms} ms`;
-        if (countWrap)
-            countWrap.classList.remove('red');
-        if (countEl)
-            countEl.textContent = String(response.playersConnect ?? 0);
-    }
-    catch (error) {
-        showOffline();
-    }
-}
-export { revokeSession, appdata as appdata, changePanel as changePanel, config as config, database as database, logger as logger, popup as popup, setBackground as setBackground, skin2D as skin2D, addAccount as addAccount, accountSelect as accountSelect, slider as Slider, pkg as pkg, setStatus as setStatus };
+export { logoutActiveAccount, revokeSession, appdata as appdata, changePanel as changePanel, config as config, database as database, logger as logger, popup as popup, setBackground as setBackground, skin2D as skin2D, addAccount as addAccount, accountSelect as accountSelect, slider as Slider, pkg as pkg };

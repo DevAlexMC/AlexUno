@@ -1,3 +1,4 @@
+import { beginLoading } from '../utils/loading.js';
 /**
  * @author DevAlex
  * @license CC-BY-NC 4.0
@@ -5,10 +6,34 @@
 import { inspectMods, removeBadMods, showIntegrityBlock } from '../utils/instance-integrity.js';
 import { notify, syncToastPosition, setInstallProgress } from '../utils/toast.js';
 import { checkAuthorization } from '../utils/authorization.js';
-import { config, database, logger, changePanel, appdata, setStatus, pkg, popup } from '../utils.js';
-import { checkNewsNotifications, refreshNewsBadges } from '../utils/news-notifications.js';
+import { logoutActiveAccount, config, database, logger, changePanel, appdata, pkg, popup } from '../utils.js';
 const { Launch } = require('minecraft-java-core');
 const { shell, ipcRenderer } = require('electron');
+function confirmLocalDeletion(name) {
+    return new Promise(resolve => {
+        const en = document.documentElement.lang === 'en';
+        const previous = document.activeElement;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'light-delete-dialog';
+        dialog.innerHTML = `<header><h2 id="light-delete-title">${en ? 'DELETE LOCAL DATA' : 'ELIMINAR DATOS LOCALES'}</h2><button type="button" class="light-delete-x" aria-label="${en ? 'Close' : 'Cerrar'}">×</button></header><strong class="light-delete-name"></strong><p>${en ? 'Delete the local data of this instance?' : '¿Quieres eliminar los datos locales de esta instancia?'}</p><p class="light-delete-warning">${en ? 'Local worlds, settings and screenshots may be permanently lost.' : 'Se pueden perder permanentemente los mundos, configuraciones y capturas locales.'}</p><footer><button type="button" class="light-delete-cancel">${en ? 'Cancel' : 'Cancelar'}</button><button type="button" class="light-delete-accept">${en ? 'Delete data' : 'Eliminar datos'}</button></footer>`;
+        dialog.setAttribute('aria-labelledby', 'light-delete-title');
+        dialog.querySelector('.light-delete-name').textContent = name;
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => {
+            const accepted = dialog.returnValue === 'delete';
+            dialog.remove();
+            if (previous?.isConnected) previous.focus({preventScroll:true});
+            resolve(accepted);
+        }, {once:true});
+        dialog.querySelector('.light-delete-x').onclick = () => dialog.close();
+        dialog.querySelector('.light-delete-cancel').onclick = () => dialog.close();
+        dialog.querySelector('.light-delete-accept').onclick = () => dialog.close('delete');
+        dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
+        dialog.showModal();
+        dialog.querySelector('.light-delete-cancel').focus();
+    });
+}
+
 class Home {
     static id = "home";
     async init(config) {
@@ -28,15 +53,67 @@ class Home {
         catch (_) {
             this.forgottenInstances = {};
         }
-        this.setupInstanceMedia();
-        this.news();
-        refreshNewsBadges();
-        void checkNewsNotifications();
-        if (!window.lightNewsCheckTimer)
-            window.lightNewsCheckTimer = setInterval(() => { void checkNewsNotifications(); }, 5 * 60 * 1000);
+
         this.renderSidebarAvatars();
-        this.instancesSelect();
-        document.querySelector('.settings-btn')?.addEventListener('click', () => changePanel('settings'));
+        this.instancesSelect().catch(error => console.warn("Instances:", error));
+        document.querySelector('.settings-btn')?.addEventListener('click', async () => {
+            if (window.lightInstanceInstalling || window.lightInstanceRunning) {
+                await changePanel('settings');
+                if (document.querySelector('.panel.settings.active')) document.getElementById('java')?.click();
+                return;
+            }
+            document.querySelector('.instance-select').click();
+        });
+        document.querySelector('.player-options')?.addEventListener('click', () => document.querySelector('.instance-select').click());
+        document.querySelector('.v66-collapse').onclick = () => { const side = document.querySelector('.v66-sidebar'); side.classList.toggle('compact'); side.querySelector('.v66-collapse').textContent = side.classList.contains('compact') ? '›' : '‹'; };
+        document.querySelectorAll('[data-v66-tab]').forEach(button => button.addEventListener('click', async () => {
+            const id = button.dataset.v66Tab;
+            if (id === 'logout') return logoutActiveAccount();
+            await changePanel('settings');
+            if (!document.querySelector('.panel.settings.active')) return;
+            document.getElementById(id)?.click();
+        }));
+    }
+    bindInstanceTooltip(element, instance, sidebar) {
+        let timer, inside = false;
+        const hide = () => {
+            inside = false;
+            clearTimeout(timer);
+            const tip = document.querySelector('.instance-tooltip');
+            if (tip && tip._owner === element) { tip.style.display = 'none'; tip._owner = null; }
+        };
+        const show = () => {
+            if (!inside || !element.isConnected || !element.getClientRects().length) return;
+            let tip = document.querySelector('.instance-tooltip');
+            if (!tip) { tip = document.createElement('div'); tip.className = 'instance-tooltip'; document.body.append(tip); }
+            this.fillInstanceTooltip(tip, instance);
+            tip._owner = element;
+            tip.style.display = 'block';
+            const position = () => {
+                if (tip._owner !== element) return;
+                if (!inside || !element.isConnected || !element.getClientRects().length || !element.closest('.panel')?.classList.contains('active')) { hide(); return; }
+                const r = element.getBoundingClientRect();
+                tip.style.left = Math.max(4, Math.min(sidebar ? r.right + 6 : r.left + (r.width - tip.offsetWidth) / 2, innerWidth - tip.offsetWidth - 4)) + 'px';
+                tip.style.top = Math.max(4, Math.min(sidebar ? r.top : r.bottom + 5, innerHeight - tip.offsetHeight - 4)) + 'px';
+                tip._watch = requestAnimationFrame(position);
+            };
+            cancelAnimationFrame(tip._watch);
+            position();
+        };
+        element.addEventListener('pointerenter', () => {
+            clearTimeout(timer); inside = true;
+            if (sidebar) show(); else timer = setTimeout(show, 400);
+        });
+        for (const event of ['pointerleave', 'click', 'contextmenu']) element.addEventListener(event, hide);
+    }
+    instanceDescription(instance) {
+        return [instance.description, instance.subtitle].find(value => typeof value === 'string' && value.trim())?.trim() || instance.name;
+    }
+    fillInstanceTooltip(tooltip, instance) {
+        tooltip.replaceChildren();
+        for (const [index, value] of [instance.name, `Minecraft ${instance.loadder?.minecraft_version || '?'}`, this.instanceDescription(instance)].entries()) {
+            const line = document.createElement('div'); line.textContent = value; line.className = ['v66-tip-title', 'v92-tip-version', 'v92-tip-description'][index]; tooltip.append(line);
+        }
     }
     instanceCode(instance) {
         const code = instance.InstanceCode ?? instance.password;
@@ -59,223 +136,12 @@ class Home {
         return instancesList.filter(instance => this.whitelistAllows(instance, authName) &&
             this.hasCodeAccess(instance, authName) && !this.isForgotten(instance, authName));
     }
-    setupInstanceMedia() {
-        const home = document.getElementById('home-page');
-        this.mediaHome = home;
-        this.mediaAudio = new Audio();
-        this.mediaAudio.loop = true;
-        this.mediaVideo = home.querySelector('.light-instance-video');
-        this.mediaVolume = 50;
-        this.mediaMuted = true;
-        this.mediaAnimated = true;
-        try {
-            const saved = JSON.parse(localStorage.getItem('hexa-media-v1') || '{}');
-            this.mediaVolume = Math.max(1, Math.min(100, Number(saved.volume) || 50));
-            this.mediaMuted = saved.muted !== false;
-            this.mediaAnimated = saved.animated !== false;
-        }
-        catch (_) { }
-        const slider = home.querySelector('.light-volume-popup input');
-        slider.value = this.mediaVolume;
-        const update = () => {
-            home.querySelector('.light-volume-popup output').textContent = `${this.mediaVolume}%`;
-            this.updateInstanceMedia();
-            try {
-                localStorage.setItem('hexa-media-v1', JSON.stringify({ volume: this.mediaVolume, muted: this.mediaMuted, animated: this.mediaAnimated }));
-            }
-            catch (_) { }
-        };
-        slider.addEventListener('input', () => {
-            if ((!this.mediaAnimated && this.mediaImageUrl) || !this.mediaVideoUrl) {
-                slider.value = this.mediaVolume;
-                notify('No se puede reproducir', 'warning');
-                return;
-            }
-            this.mediaVolume = Number(slider.value);
-            this.mediaMuted = false;
-            update();
-        });
-        home.querySelector('.light-sound').addEventListener('click', () => {
-            if (this.mediaDefaultBackground) {
-                notify('Tonto no tienes ninguna instancia puesta Xd', 'warning');
-                return;
-            }
-            if ((!this.mediaAnimated && this.mediaImageUrl) || !this.mediaVideoUrl) {
-                notify('No se puede reproducir', 'warning');
-                return;
-            }
-            this.mediaMuted = !this.mediaMuted;
-            update();
-        });
-        home.querySelector('.light-motion').addEventListener('click', () => {
-            if (this.mediaDefaultBackground) {
-                notify('Tonto no tienes ninguna instancia puesta Xd', 'warning');
-                return;
-            }
-            const animated = (this.mediaAnimated || !this.mediaImageUrl) && !!this.mediaVideoUrl;
-            if (!animated && !this.mediaVideoUrl) {
-                notify('No hay animación disponible para esta instancia.', 'warning');
-                return;
-            }
-            if (animated && !this.mediaImageUrl) {
-                notify('No hay fondo de imagen disponible para esta instancia.', 'warning');
-                return;
-            }
-            this.mediaAnimated = !animated;
-            update();
-        });
-        const observer = new MutationObserver(() => this.updateInstanceMedia());
-        observer.observe(home, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-        this.mediaVideo.addEventListener('error', () => { this.mediaVideo.hidden = true; this.mediaAudio.pause(); });
-        for (const event of ['playing', 'pause', 'waiting', 'seeking', 'seeked', 'timeupdate', 'ended']) {
-            this.mediaVideo.addEventListener(event, () => {
-                if (event === 'waiting' || event === 'seeking' || event === 'pause')
-                    this.mediaAudio.pause();
-                else
-                    this.syncInstanceAudio(event !== 'timeupdate');
-            });
-        }
-        this.mediaAudio.addEventListener('loadedmetadata', () => this.syncInstanceAudio(true));
-        update();
-    }
-    updateInstanceMedia() {
-        const home = this.mediaHome;
-        if (!home)
-            return;
-        const visible = home.getClientRects().length > 0 && getComputedStyle(home).visibility !== 'hidden';
-        const sound = home.querySelector('.light-sound');
-        const motion = home.querySelector('.light-motion');
-        sound.disabled = !this.mediaDefaultBackground && !this.mediaMusicUrl;
-        motion.disabled = false;
-        home.querySelector('.light-volume-popup').style.display = (this.mediaAnimated || !this.mediaImageUrl) && this.mediaVideoUrl && this.mediaMusicUrl ? '' : 'none';
-        sound.setAttribute('aria-pressed', String((this.mediaAnimated || !this.mediaImageUrl) && !!this.mediaVideoUrl && !this.mediaMuted && !!this.mediaMusicUrl));
-        motion.setAttribute('aria-pressed', String((this.mediaAnimated || !this.mediaImageUrl) && !!this.mediaVideoUrl));
-        this.mediaAudio.volume = this.mediaVolume / 100;
-        const animate = visible && (this.mediaAnimated || !this.mediaImageUrl) && !!this.mediaVideoUrl;
-        this.mediaVideo.hidden = !animate;
-        if (animate)
-            this.mediaVideo.play().catch(() => { this.mediaVideo.hidden = true; this.mediaAudio.pause(); });
-        else
-            this.mediaVideo.pause();
-        this.syncInstanceAudio(true);
-    }
-    syncInstanceAudio(force = false) {
-        const video = this.mediaVideo;
-        const audio = this.mediaAudio;
-        if ((!this.mediaAnimated && this.mediaImageUrl) || !this.mediaVideoUrl || !this.mediaMusicUrl || this.mediaMuted ||
-            video.hidden || video.paused || video.seeking || video.readyState < 3 || video.error) {
-            audio.pause();
-            return;
-        }
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0)
-            return;
-        const target = video.currentTime % audio.duration;
-        if (force || Math.abs(audio.currentTime - target) > 0.25) {
-            if (Math.abs(audio.currentTime - target) > 0.04)
-                audio.currentTime = target;
-        }
-        if (audio.paused)
-            audio.play().catch(() => { });
-    }
     setBackground(instance) {
-        if (!this.mediaHome)
-            return;
-        const mediaUrl = (...values) => values.find(value => typeof value === 'string' && value.trim())?.trim() || '';
-        this.mediaImageUrl = mediaUrl(instance?.backgroundUrl, instance?.background);
-        const image = this.mediaImageUrl || 'assets/images/fondo.png';
-        const music = mediaUrl(instance?.musicUrl, instance?.music);
-        this.mediaDefaultBackground = !instance;
-        const video = mediaUrl(instance?.animatedBackgroundUrl, instance?.animatedBackground);
-        if (image !== this.currentBackground) {
-            this.mediaHome.querySelector('.light-instance-background').style.backgroundImage = image ? `url(${JSON.stringify(image)})` : '';
-            this.currentBackground = image;
-        }
-        if (music !== this.mediaMusicUrl || video !== this.mediaVideoUrl) {
-            this.mediaAudio.pause();
-            this.mediaVideo.pause();
-            this.mediaAudio.currentTime = 0;
-            this.mediaVideo.currentTime = 0;
-        }
-        for (const [element, key, url] of [[this.mediaAudio, 'mediaMusicUrl', music], [this.mediaVideo, 'mediaVideoUrl', video]]) {
-            if (this[key] === url)
-                continue;
-            element.pause();
-            this[key] = url;
-            if (url)
-                element.src = url;
-            else
-                element.removeAttribute('src');
-            element.load();
-        }
-        this.updateInstanceMedia();
-    }
-    async news() {
-        const newsElement = document.querySelector('.news-list');
-        if (!newsElement)
-            return;
-        let news = false;
-        try {
-            news = await config.getNews();
-        }
-        catch (error) {
-            console.warn('Error cargando noticias:', error);
-        }
-        newsElement.innerHTML = '';
-        if (!news || !news.length) {
-            const blockNews = document.createElement('div');
-            blockNews.className = 'news-block';
-            blockNews.innerHTML = `
-                <div class="news-header">
-                    <img class="server-status-icon"
-                         src="assets/images/icon.png">
-                    <div class="header-text">
-                        <div class="title">
-                            No hay noticias disponibles actualmente.
-                        </div>
-                    </div>
-                    <div class="date">
-                        <div class="day">25</div>
-                        <div class="month">Abril</div>
-                    </div>
-                </div>
-                <div class="news-content">
-                    <div class="bbWrapper">
-                        <p>
-                            Puedes seguir todas las novedades
-                            relativas al servidor aquí.
-                        </p>
-                    </div>
-                </div>
-            `;
-            newsElement.appendChild(blockNews);
-            return;
-        }
-        for (const item of news) {
-            const date = this.getdate(item.publish_date);
-            const blockNews = document.createElement('div');
-            blockNews.className = 'news-block';
-            blockNews.innerHTML = `
-                <div class="news-header">
-                    <img class="server-status-icon"
-                         src="assets/images/icon.png">
-                    <div class="header-text">
-                        <div class="title">${item.title}</div>
-                    </div>
-                    <div class="date">
-                        <div class="day">${date.day}</div>
-                        <div class="month">${date.month}</div>
-                    </div>
-                </div>
-                <div class="news-content">
-                    <div class="bbWrapper">
-                        <p>${item.content.replace(/\n/g, '<br>')}</p>
-                        <p class="news-author">
-                            - <span>${item.author}</span>
-                        </p>
-                    </div>
-                </div>
-            `;
-            newsElement.appendChild(blockNews);
+        const image = [instance?.backgroundUrl, instance?.background].find(value => typeof value === 'string' && value.trim())?.trim() || 'assets/images/fondo.png';
+        const target = document.querySelector('.light-instance-background');
+        if (target && (this._backgroundImage !== image || !target.style.backgroundImage)) {
+            target.style.backgroundImage = `url(${JSON.stringify(image)})`;
+            this._backgroundImage = image;
         }
     }
     socialLick() {
@@ -294,11 +160,11 @@ class Home {
             ? 'No puedes cambiar de instancia mientras Minecraft está abierto.'
             : 'No puedes cambiar de instancia mientras Minecraft se está instalando.', 'warning');
     }
-    async renderSidebarAvatars() {
+    async renderSidebarAvatars(provided = null) {
         try {
             const configClient = await this.db.readData('configClient') || {};
             const auth = await this.db.readData('accounts', configClient.account_selected);
-            const allInstances = await config.getInstanceList();
+            const allInstances = provided ?? await config.getInstanceList();
             const instancesList = await this.filterAuthorizedInstances(allInstances, auth?.name);
             const container = document.querySelector('.instance-avatars');
             if (!container)
@@ -308,7 +174,9 @@ class Home {
                 instances: instancesList.map(instance => ({
                     name: instance.name,
                     avatar: instance.avatarUrl || instance.iconUrl || instance.icon || '',
-                    background: instance.backgroundUrl || instance.background || ''
+                    background: instance.backgroundUrl || instance.background || '',
+                    version: instance.loadder?.minecraft_version || '',
+                    description: this.instanceDescription(instance)
                 }))
             });
             if (this._sidebarState === sidebarState &&
@@ -321,6 +189,8 @@ class Home {
                 return;
             }
             this._sidebarState = sidebarState;
+            const oldTip = document.querySelector('.instance-tooltip');
+            if (oldTip && container.contains(oldTip._owner)) { oldTip.style.display = 'none'; oldTip._owner = null; }
             container.innerHTML = '';
             let tooltip = document.querySelector('.instance-tooltip');
             if (!tooltip) {
@@ -346,18 +216,7 @@ class Home {
                 if (configClient.instance_selct === instance.name) {
                     el.classList.add('active');
                 }
-                el.addEventListener('mouseenter', () => {
-                    tooltip.textContent = instance.name;
-                    tooltip.style.display = 'block';
-                    const rect = el.getBoundingClientRect();
-                    tooltip.style.top =
-                        `${rect.top + rect.height / 2}px`;
-                    tooltip.style.left =
-                        `${rect.right + 10}px`;
-                });
-                el.addEventListener('mouseleave', () => {
-                    tooltip.style.display = 'none';
-                });
+                this.bindInstanceTooltip(el, instance, true);
                 el.addEventListener('click', async () => {
                     try {
                         if (await this.isCurrentInstance(instance.name)) {
@@ -382,7 +241,7 @@ class Home {
                             instanceName: instance.name
                         });
                         this.setBackground(instance);
-                        setStatus(instance.status, instance.name);
+
                         notify(`Instancia seleccionada: ${instance.name}`, 'success');
                     }
                     catch (error) {
@@ -399,7 +258,7 @@ class Home {
     async instancesSelect() {
         const configClient = await this.db.readData('configClient') || {};
         const auth = await this.db.readData('accounts', configClient.account_selected);
-        const allInstances = await config.getInstanceList();
+        const allInstances = await config.getInstanceList().catch(() => []);
         let instancesList = await this.filterAuthorizedInstances(allInstances, auth?.name);
         let instanceSelect = instancesList.find(instance => instance.name === configClient.instance_selct)?.name || null;
         const playBTN = document.querySelector('.play-btn');
@@ -415,7 +274,7 @@ class Home {
         const codeSectionPanel = document.querySelector('.code-unlock-section');
         const codeCloseButton = document.querySelector('.code-unlock-close');
         if (instanceBTN) {
-            instanceBTN.style.display = 'flex';
+            instanceBTN.style.display = 'none';
         }
         if (!instanceSelect && instancesList.length > 0) {
             instanceSelect = instancesList[0].name;
@@ -424,17 +283,17 @@ class Home {
         }
         const selectedInstance = instancesList.find(instance => instance.name === instanceSelect);
         if (selectedInstance) {
-            setStatus(selectedInstance.status, selectedInstance.name);
+
             this.setBackground(selectedInstance);
         }
         else {
             this.setBackground(null);
         }
-        const refreshInstances = async () => {
+        const refreshInstances = async (provided = null) => {
             try {
                 const currentConfig = await this.db.readData('configClient') || {};
                 const currentAuth = await this.db.readData('accounts', currentConfig.account_selected);
-                const latestInstances = await config.getInstanceList();
+                const latestInstances = provided || await config.getInstanceList();
                 instancesList =
                     await this.filterAuthorizedInstances(latestInstances, currentAuth?.name);
                 const selectedIsAllowed = instancesList.some(instance => instance.name === currentConfig.instance_selct);
@@ -444,14 +303,14 @@ class Home {
                     currentConfig.instance_selct = instanceSelect;
                     await this.db.updateData('configClient', currentConfig);
                     if (fallback) {
-                        setStatus(fallback.status, fallback.name);
+
                         this.setBackground(fallback);
                         ipcRenderer.send('instance-changed', {
                             instanceName: fallback.name
                         });
                     }
                     else {
-                        setStatus(null, "Light Studio");
+
                         this.setBackground(null);
                     }
                 }
@@ -459,7 +318,7 @@ class Home {
                     instanceSelect = currentConfig.instance_selct;
                     this.setBackground(instancesList.find(item => item.name === instanceSelect));
                 }
-                await this.renderSidebarAvatars();
+                await this.renderSidebarAvatars(latestInstances);
             }
             catch (error) {
                 console.warn('Error actualizando instancias:', error);
@@ -484,6 +343,7 @@ class Home {
             closeForgetMenu();
             if (instancePopup) {
                 instancePopup.style.display = 'none';
+                const tip = document.querySelector('.instance-tooltip'); if (tip) { tip.style.display = 'none'; tip._owner = null; }
                 syncToastPosition();
             }
             toggleCodePanel(false);
@@ -495,15 +355,17 @@ class Home {
             messageDiv.style.color = color;
         };
         toggleCodePanel(false);
-        const renderInstanceCards = async () => {
+        const renderInstanceCards = async (provided = null) => {
             if (!instancesListPopup)
                 return;
-            const latestInstances = await config.getInstanceList();
+            const latestInstances = provided || await config.getInstanceList();
             const currentConfig = await this.db.readData('configClient') || {};
             const account = await this.db.readData('accounts', currentConfig.account_selected);
             const allowedNames = new Set(latestInstances.filter(instance => this.whitelistAllows(instance, account?.name) && this.hasCodeAccess(instance, account?.name)).map(instance => instance.name));
             const search = (searchInput?.value || '').trim().toLowerCase();
             closeForgetMenu();
+            const oldTip = document.querySelector('.instance-tooltip');
+            if (oldTip && instancesListPopup.contains(oldTip._owner)) { oldTip.style.display = 'none'; oldTip._owner = null; }
             instancesListPopup.replaceChildren();
             const filteredInstances = latestInstances.filter(instance => !this.isForgotten(instance, account?.name) && (!this.instanceCode(instance) || allowedNames.has(instance.name)) && String(instance.name || '')
                 .toLowerCase()
@@ -570,10 +432,7 @@ class Home {
                 info.append(image, copy);
                 card.append(banner, state, info);
                 const selectInstance = async () => {
-                    if (await this.isCurrentInstance(instance.name)) {
-                        notify('Esta instancia ya está seleccionada.', 'info');
-                        return;
-                    }
+                    if (allowed && await this.isCurrentInstance(instance.name)) { closeSelector(); return; }
                     if (window.lightInstanceInstalling || window.lightInstanceRunning) {
                         this.notifyInstanceSelectionBlocked();
                         return;
@@ -604,7 +463,7 @@ class Home {
                         ipcRenderer.send('instance-changed', {
                             instanceName: instance.name
                         });
-                        setStatus(instance.status, instance.name);
+
                         this.setBackground(instance);
                         closeSelector();
                         await this.renderSidebarAvatars();
@@ -614,48 +473,37 @@ class Home {
                         console.error('Error seleccionando instancia:', error);
                     }
                 };
+                this.bindInstanceTooltip(card, instance, false);
                 card.addEventListener('contextmenu', event => {
                     event.preventDefault();
                     closeForgetMenu();
-                    if (!allowed || !account?.name || this.isForgotten(instance, account.name) || (instance.whitelistActive && !this.instanceCode(instance)))
-                        return;
-                    const menu = document.createElement('button');
-                    forgetMenu = menu;
-                    menu.type = 'button';
-                    menu.textContent = 'Olvidar instancia';
-                    Object.assign(menu.style, { position: 'fixed', zIndex: '2147483646', background: '#222226', color: '#ff5353', border: '1px solid #484848', padding: '12px 18px', cursor: 'pointer', font: 'inherit', borderRadius: '4px' });
-                    document.body.appendChild(menu);
-                    menu.style.left = Math.max(0, Math.min(event.clientX, innerWidth - menu.offsetWidth)) + 'px';
-                    menu.style.top = Math.max(0, Math.min(event.clientY, innerHeight - menu.offsetHeight)) + 'px';
-                    menu.addEventListener('click', async () => {
+                    if (!allowed) return;
+                    const menu = document.createElement('div'); forgetMenu = menu;
+                    menu.className = 'v80-instance-menu';
+                    const action = document.createElement('button');
+                    action.type = 'button';
+                    action.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg><span>Eliminar datos locales</span>';
+                    menu.append(action);
+                    document.body.append(menu);
+                    menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth-menu.offsetWidth-4))+'px';
+                    menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight-menu.offsetHeight-4))+'px';
+                    action.focus({preventScroll:true});
+                    action.onclick = async () => {
                         closeForgetMenu();
+                        if (window.lightInstanceInstalling || window.lightInstanceRunning) return this.notifyInstanceSelectionBlocked();
+                        if (!(await confirmLocalDeletion(instance.name))) return;
                         try {
-                            const cfg = await this.db.readData('configClient') || {};
-                            const user = await this.db.readData('accounts', cfg.account_selected);
-                            const latest = (await config.getInstanceList()).find(item => item.name === instance.name);
-                            if (!latest || !user?.name || user.name !== account.name || !this.whitelistAllows(latest, user.name) || !this.hasCodeAccess(latest, user.name) || (latest.whitelistActive && !this.instanceCode(latest)))
-                                return;
-                            if (window.lightInstanceInstalling || window.lightInstanceRunning) {
-                                this.notifyInstanceSelectionBlocked();
-                                return;
-                            }
-                            const key = user.name.toLowerCase();
-                            if (this.instanceCode(latest)) {
-                                this.codeAccess.get(key)?.delete(latest.name);
-                                localStorage.setItem('hexa-instance-code-access-v1', JSON.stringify(Array.from(this.codeAccess, ([name, entries]) => [name, Array.from(entries)])));
-                            }
-                            else {
-                                this.forgottenInstances[key] = [...new Set([...(this.forgottenInstances[key] || []), latest.name])];
-                                localStorage.setItem('hexa-forgotten-v1', JSON.stringify(this.forgottenInstances));
-                            }
-                            await updateInstanceCards();
-                            notify(`Instancia olvidada: ${latest.name}`, 'success');
-                        }
-                        catch (error) {
-                            console.error(error);
-                            notify('No se pudo olvidar la instancia.', 'error');
-                        }
-                    });
+                            const fs = require('fs'), path = require('path');
+                            let base = path.resolve((await this.db.readData('configClient'))?.launcher_config?.install_folder || path.join(await appdata(), process.platform === 'darwin' ? this.config.dataDirectory : '.'+this.config.dataDirectory));
+                            let name = instance.name;
+                            if (instance.protectedStorage === true) { base = path.join(base,'light-storage'); name = require('crypto').createHash('sha256').update(name).digest('hex').slice(0,32); }
+                            if (!name || name === '.' || name === '..' || /[\\/:]/.test(name)) throw Error('Nombre inválido');
+                            const parent = path.join(base,'instances'), target = path.join(parent,name);
+                            for (const folder of [base,parent,target]) { if (fs.existsSync(folder) && fs.lstatSync(folder).isSymbolicLink()) throw Error('Ruta no válida'); }
+                            if (window.lightInstanceInstalling || window.lightInstanceRunning) return;
+                            await fs.promises.rm(target,{recursive:true,force:true}); notify('Datos locales eliminados.','success');
+                        } catch (error) { console.error(error); notify('No se pudieron eliminar los datos.','error'); }
+                    };
                 });
                 card.addEventListener('click', selectInstance);
                 card.addEventListener('keydown', event => {
@@ -672,23 +520,33 @@ class Home {
             if (!instancePopup || !instancesListPopup)
                 return;
             instancePopup.style.display = 'flex';
+            const cfg = await this.db.readData('configClient') || {};
+            const user = await this.db.readData('accounts', cfg.account_selected);
+            document.querySelector('.v66-user').textContent = user?.name || '';
+            document.querySelector('.v66-avatar').style.backgroundImage = document.querySelector('.player-head').style.backgroundImage;
             syncToastPosition();
             if (searchInput) {
                 searchInput.value = '';
             }
             toggleCodePanel(false);
-            instancesListPopup.textContent =
-                'Cargando instancias...';
+            instancesListPopup.replaceChildren();
+            const done = beginLoading(instancesListPopup);
             try {
-                await refreshInstances();
-                await renderInstanceCards();
+                const latest = await config.getInstanceList();
+                await refreshInstances(latest);
+                await renderInstanceCards(latest);
             }
             catch (error) {
                 console.error('Error cargando instancias:', error);
-                instancesListPopup.textContent =
-                    'No se pudieron cargar las instancias.';
-            }
+                instancesListPopup.textContent = 'No se pudieron cargar las instancias. / Could not load instances.';
+                const retry = document.createElement('button');
+                retry.textContent = 'Reintentar / Retry';
+                retry.onclick = () => instanceBTN.click();
+                instancesListPopup.appendChild(retry);
+            } finally { done(); }
         });
+        window.lightOpenInstances = () => instanceBTN?.click();
+        if (window.lightOpenInstancesPending && document.querySelector('.panel.home.active')) { window.lightOpenInstancesPending = false; window.lightOpenInstances(); }
         searchInput?.addEventListener('input', () => {
             renderInstanceCards().catch(error => {
                 console.error('Error buscando instancias:', error);
@@ -701,9 +559,7 @@ class Home {
             if (codeSectionPanel && !codeSectionPanel.hidden) {
                 toggleCodePanel(false);
             }
-            else {
-                closeSelector();
-            }
+
         });
         codeToggleButton?.addEventListener('click', () => {
             if (!codeSectionPanel)
@@ -791,13 +647,16 @@ class Home {
         else {
             console.warn('No se encontraron los elementos para canjear códigos.');
         }
+        let refreshing = false;
         setInterval(async () => {
+            if (refreshing || !document.querySelector('.panel.home.active, .panel.settings.active')) return;
+            refreshing = true;
             try {
                 await refreshInstances();
             }
             catch (error) {
                 console.warn('Error actualizando instancias:', error);
-            }
+            } finally { refreshing = false; }
         }, 2500);
         playBTN?.addEventListener('click', () => {
             if (this.integrityBusy)
@@ -931,7 +790,7 @@ class Home {
             url: options.url,
             authenticator,
             timeout: 10000,
-            path: `${await appdata()}/${process.platform === 'darwin'
+            path: configClient.launcher_config.install_folder || `${await appdata()}/${process.platform === 'darwin'
                 ? this.config.dataDirectory
                 : `.${this.config.dataDirectory}`}`,
             instance: options.name,
@@ -1140,7 +999,7 @@ class Home {
             safeInstallUpdate('Descargando archivos...', percentage);
             if (infoText) {
                 infoText.textContent =
-                    `Descargando... ${percentage}%`;
+                    `Descargando archivos... ${percentage}%`;
             }
             if (bar1) {
                 bar1.max = size > 0 ? size : 1;
@@ -1159,7 +1018,7 @@ class Home {
             safeInstallUpdate('Verificando archivos...', percentage);
             if (infoText) {
                 infoText.textContent =
-                    `Verificando... ${percentage}%`;
+                    `Verificando recursos... ${percentage}%`;
             }
             if (bar2) {
                 bar2.max = size > 0 ? size : 1;
@@ -1178,6 +1037,9 @@ class Home {
             if (finished || playingTransitionStarted)
                 return;
             safeInstallUpdate('Preparando Minecraft...', 100);
+            if (downloadedFiles && bar1) {
+                bar1.value = bar1.max;
+            }
             if (verificationStarted && bar2) {
                 bar2.value = bar2.max;
             }
@@ -1192,6 +1054,7 @@ class Home {
             if (finished || playingTransitionStarted)
                 return;
             playingTransitionStarted = true;
+            ipcRenderer.send('light-rpc-game', { name: instanceName, version: opt.version, loader: opt.loader.type, image: options.avatarUrl || options.iconUrl || options.avatar || options.icon });
             finishInstallNotice();
             stopLoadingTimer();
             if (title) {
@@ -1254,6 +1117,7 @@ class Home {
             clearTimeout(openingNoticeTimer);
             window.lightInstanceInstalling = false;
             window.lightInstanceRunning = false;
+            ipcRenderer.send('light-rpc-game', null);
             if (finished)
                 return;
             finished = true;
@@ -1265,6 +1129,7 @@ class Home {
             clearTimeout(openingNoticeTimer);
             window.lightInstanceInstalling = false;
             window.lightInstanceRunning = false;
+            ipcRenderer.send('light-rpc-game', null);
             if (finished)
                 return;
             finished = true;
@@ -1341,6 +1206,7 @@ class Home {
             clearTimeout(openingNoticeTimer);
             window.lightInstanceInstalling = false;
             window.lightInstanceRunning = false;
+            ipcRenderer.send('light-rpc-game', null);
             if (finished)
                 return;
             finished = true;

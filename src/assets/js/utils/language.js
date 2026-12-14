@@ -1,4 +1,17 @@
 const dictionary = {
+    "Términos del servicio": "Terms of Service",
+    "Política de privacidad": "Privacy Policy",
+    "Cuenta activa": "Active account",
+    "Cuenta inactiva": "Inactive account",
+    "Mostrar otras cuentas": "Show other accounts",
+    "Ocultar otras cuentas": "Hide other accounts",
+    "Editar skin": "Edit skin",
+    "Ayuda y soporte": "Help & Feedback",
+    "Cambiar cuenta": "Switch account",
+    "Cerrar sesión": "Log out",
+    "Copiar información del sistema": "Copy system information",
+    "Eliminar datos locales": "Delete local data",
+
     "POR FAVOR": "PLEASE",
     "INICIA SESIÓN": "LOG-IN",
     "CON TU CUENTA": "WITH YOUR ACCOUNT",
@@ -7,7 +20,6 @@ const dictionary = {
     "Mi perfil": "My profile",
     "Skins y capas": "Skins and capes",
     "Destacados": "Featured",
-    "Noticias": "News",
     "✕ Cerrar": "✕ Close",
     "＋ Añadir cuenta Microsoft": "＋ Add Microsoft account",
     "Jugador": "Player",
@@ -17,6 +29,8 @@ const dictionary = {
     "Selecciona tu modelo": "Choose your model",
     "Clásico": "Classic",
     "Guardar cambios": "Save changes",
+    "Aplicar skin": "Apply Skin",
+    "Pausar": "Pause",
     "Mis capas": "My capes",
     "Aplicar capa": "Apply cape",
     "Configuración de RAM": "RAM settings",
@@ -26,7 +40,8 @@ const dictionary = {
     "Guardar RAM": "Save RAM",
     "↻ Actualizar": "↻ Refresh",
     "Información del Launcher": "Launcher information",
-    "Acerca de Light Client": "About Light Client",
+    "About": "About",
+    "Versión": "Version",
     "Este launcher fue creado por": "This launcher was created by",
     ", Está hecho para jugar eventos para usuarios con Minecraft premium. Le damos las gracias al equipo y a la comunidad por descargar y usar este launcher.": ". It is designed for Minecraft events for premium users. Thanks to the team and community for downloading and using this launcher.",
     "Personaje 3D; arrastra con el mouse para girarlo": "3D character; drag to rotate",
@@ -115,8 +130,6 @@ const dictionary = {
     "Guardando cambios…": "Saving changes…",
     "Cambios guardados correctamente.": "Changes saved successfully.",
     "Skin y modelo guardados correctamente.": "Skin and model saved successfully.",
-    "Cargando noticias...": "Loading news...",
-    "No hay noticias disponibles por el momento.": "No news available at the moment.",
     "Introduce un código de autorización.": "Enter an authorization code.",
     "Acceso al launcher autorizado.": "Launcher access authorized.",
     "No tienes autorización.": "You are not authorized.",
@@ -130,6 +143,7 @@ const dictionary = {
     "Idioma": "Language",
     "Selecciona el idioma del launcher.": "Choose the launcher language."
 };
+Object.assign(dictionary, {'Descargas':'Downloads','Configura cuántos archivos se descargan simultáneamente.':'Set how many files are downloaded simultaneously.','Descargas simultáneas':'Concurrent downloads','Ventana de Minecraft':'Minecraft window','Resolución inicial del juego.':'Initial game resolution.','Ancho':'Width','Alto':'Height','Almacenamiento':'Storage','Abre la carpeta donde el launcher guarda sus archivos.':'Open the folder where the launcher stores its files.','Abrir carpeta':'Open folder','Elegir PNG':'Choose PNG','Elige una skin PNG de Minecraft y selecciona su modelo de brazos.':'Choose a Minecraft PNG skin and select its arm model.','Clásico (Steve)':'Classic (Steve)','Guardar':'Save'});
 const prefixes = {'Instancia seleccionada: ': 'Selected instance: ', 'Instancia olvidada: ': 'Forgotten instance: ', 'Instancia canjeada correctamente: ': 'Instance redeemed successfully: ', 'Abriendo Minecraft: ': 'Opening Minecraft: ', 'Instalando: ': 'Installing: ', 'RAM guardada: ': 'RAM saved: '};
 const originals = new WeakMap();
 const attributes = ['title', 'placeholder', 'aria-label'];
@@ -152,12 +166,12 @@ function update(node, key, value, write) {
 }
 function scan(root) {
     if (root.nodeType === Node.TEXT_NODE) {
-        if (!root.parentElement || root.parentElement.closest('script,style,.instance-name,.light-news-list,#light-auth-name,#light-preview-player-name')) return;
+        if (!root.parentElement || root.parentElement.closest('script,style,.instance-name,#light-auth-name,#light-preview-player-name')) return;
         update(root, 'text', root.data, value => { root.data = value; });
         return;
     }
     if (root.nodeType !== Node.ELEMENT_NODE) return;
-    if (root.closest('script,style,.light-news-list')) return;
+    if (root.closest('script,style')) return;
     if (root.matches('#light-language, #light-login-language')) root.value = language;
     for (const attr of attributes) if (root.hasAttribute(attr)) update(root, attr, root.getAttribute(attr), value => root.setAttribute(attr, value));
     for (const child of root.childNodes) scan(child);
@@ -184,3 +198,7 @@ export function initLanguage() {
 export function syncLanguageSelector() {
     for (const select of document.querySelectorAll('#light-language, #light-login-language')) select.value = language;
 }
+
+Object.assign(dictionary, {'Carpeta de instalación':'Installation folder','Los cambios se aplican al próximo inicio. Los archivos existentes no se trasladan.':'Changes apply the next time you launch. Existing files are not moved.','Elegir carpeta':'Choose folder','Usar predeterminada':'Use default','Limpiar caché web':'Clear web cache','Elimina la caché de imágenes y páginas del launcher, no los mundos ni las instancias.':'Clears cached launcher images and pages, not worlds or instances.'});
+
+Object.assign(dictionary, {'Caché':'Cache'});

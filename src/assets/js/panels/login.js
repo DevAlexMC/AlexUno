@@ -1,8 +1,9 @@
+import { beginLoading } from '../utils/loading.js';
 import { checkAuthorization } from '../utils/authorization.js';
 import { notify } from '../utils/toast.js';
 const { AZauth } = require('minecraft-java-core');
 const { ipcRenderer } = require('electron');
-import { popup, database, changePanel, accountSelect, addAccount, config, setStatus } from '../utils.js';
+import { popup, database, changePanel, accountSelect, addAccount, config } from '../utils.js';
 class Login {
     static id = "login";
     async init(config) {
@@ -50,7 +51,8 @@ class Login {
             if (!account_connect || account_connect === 'cancel' || account_connect === false) {
                 return;
             }
-            await this.saveData(account_connect);
+            const done = beginLoading();
+            try { await this.saveData(account_connect); } finally { done(); }
         }
         catch (err) {
             console.warn('[Microsoft login] Error:', String(err?.message || 'Error desconocido'));
@@ -85,13 +87,13 @@ class Login {
         if (!connectionData.name) {
             console.warn('[Login] La cuenta no tiene nombre.');
         }
-        const access = await checkAuthorization('', connectionData);
+        const [access, rawConfig, rawAccounts] = await Promise.all([checkAuthorization('', connectionData), this.db.readData('configClient'), this.db.readAllData('accounts')]);
         if (access.reason === 'banned') {
             notify('Esta cuenta ha sido baneada de este cliente.', 'error');
             return;
         }
-        const configClient = await this.db.readData('configClient') || {};
-        const stored = await this.db.readAllData('accounts') || [];
+        const configClient = rawConfig || {};
+        const stored = rawAccounts || [];
         const identity = String(connectionData.uuid || connectionData.profile?.id || '').replace(/-/g, '').toLowerCase();
         const existing = identity
             ? stored.find(item => String(item.uuid || item.profile?.id || '').replace(/-/g, '').toLowerCase() === identity)
@@ -107,7 +109,7 @@ class Login {
             await this.db.updateData('accounts', account, account.ID);
         }
         const instanceSelect = configClient.instance_selct;
-        const instancesList = await config.getInstanceList();
+        const instancesList = await config.getInstanceList().catch(() => []);
         configClient.account_selected = account.ID;
         try {
             for (let instance of instancesList) {
@@ -117,7 +119,7 @@ class Login {
                         const newInstanceSelect = instancesList.find(i => !i.whitelistActive);
                         if (newInstanceSelect) {
                             configClient.instance_selct = newInstanceSelect.name;
-                            await setStatus(newInstanceSelect.status);
+
                         }
                     }
                 }
@@ -147,7 +149,8 @@ class Login {
         window.dispatchEvent(new Event('light-accounts-changed'));
         try {
             localStorage.removeItem('light-auth-force-login');
-            await changePanel('home');
+            window.lightOpenInstancesPending = true;
+            await changePanel('home', access);
         }
         catch (err) {
             console.error('changePanel to home failed after login:', err);
